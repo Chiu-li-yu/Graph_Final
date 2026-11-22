@@ -1,0 +1,183 @@
+\documentclass[14pt]{extarticle}
+\usepackage[a4paper,top=1.6cm,bottom=1.8cm,left=1.8cm,right=1.8cm]{geometry}
+\usepackage{array,tabularx,booktabs}
+\usepackage[table]{xcolor}
+\usepackage{enumitem,xeCJK,fancyhdr}
+\setmainfont{Arial}
+\setmonofont{Menlo}
+\setCJKmainfont{Microsoft JhengHei}[BoldFont=Microsoft JhengHei Bold]
+\setCJKmonofont{Microsoft JhengHei}
+\usepackage{hyperref}
+\definecolor{slate}{RGB}{42,69,102}
+\definecolor{headfill}{RGB}{234,240,246}
+\hypersetup{colorlinks=true,urlcolor=slate,linkcolor=slate,pdftitle={圖形理論期末專題說明書 v1.1.0}}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\fontsize{14.5}{17}\selectfont\thepage\ / 7}
+\setlength{\footskip}{23pt}
+\parindent=0pt\parskip=5pt
+\emergencystretch=2em
+\renewcommand{\arraystretch}{1.2}
+\newcommand{\sectionhead}[1]{\par\vspace{5pt}{\fontsize{18}{23}\selectfont\bfseries\color{slate}#1}\par}
+\newlist{tight}{itemize}{1}
+\setlist[tight]{leftmargin=1.4em,itemsep=4pt,topsep=3pt,parsep=0pt,label=\textbullet}
+\newcommand{\file}[1]{\nolinkurl{#1}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\begin{document}
+\fontsize{14.5}{20.5}\selectfont
+{\fontsize{24}{30}\selectfont\bfseries 期末專題說明書}\par
+{\fontsize{18}{24}\selectfont\bfseries\color{slate}GNN 應用於晶片邏輯合成\\OpenABC-D 合成流程品質預測}\par
+圖形理論（Graph Theory）\quad v1.1.0\par
+文件日期：2026 年 11 月 22 日\par
+
+\textbf{3–4 人一組，佔學期總分 40\%。}完成程式實作、書面報告與課堂展示，專題總分 100 分。
+
+\sectionhead{一、問題、輸入與預測目標}
+同一個電路使用不同的邏輯合成流程，可能得到不同節點數的電路。能否根據初始電路圖與流程，預測合成品質，減少實際執行合成的成本？
+\begin{tight}
+\item AIG（And-Inverter Graph）以兩個輸入的 AND 閘及帶反相屬性的連線表示邏輯電路，屬有向非循環圖。初始圖在不同流程間共用。
+\item 輸入是一張初始 AIG，以及 20 個操作代碼（0–6）組成的流程。模型輸出是\textbf{最終節點數的每電路正規化分數}。
+\item 圖論關聯包括有向非循環圖、度數、圖改寫與圖層級表示；比較 GCN、GraphSAGE、GAT 與只看流程的 MLP。
+\end{tight}
+\sectionhead{二、正規化的假設與限制}
+每筆節點數先減去該電路\textbf{全部 1500 筆流程答案}的平均值，再除以其母體標準差（若為 0 則除以 1）。這延續歷史基準，但包含驗證與測試答案的分布資訊；統計值不作模型輸入。
+
+全新電路通常沒有這些答案統計，因此本任務不是可直接部署的原始節點數預測。把分數還原成節點數仍需要該電路的平均值與標準差。除了這項明定的目標轉換，不得使用測試答案選模型。
+
+\newpage
+\sectionhead{三、固定切分與模型可見的資料}
+協議版本為 \file{course-v1.1}。官方 train/test CSV 不變；驗證資料從官方訓練資料按群組切出，不隨實驗種子改變。
+
+\begin{tabularx}{\textwidth}{@{}p{2.8cm}XX@{}}
+\toprule
+\rowcolor{headfill}\textbf{集合} & \textbf{set1：新流程} & \textbf{set2：未見電路}\\
+\midrule
+訓練 & 27 個電路 × 900 條流程；24,300 筆 & 14 個電路 × 1500 條流程；21,000 筆\\
+驗證 & 27 個電路 × 100 條流程；2,700 筆 & 4 個電路 × 1500 條流程；6,000 筆\\
+測試 & 27 個電路 × 500 條流程；13,500 筆 & 9 個電路 × 1500 條流程；13,500 筆\\
+\bottomrule
+\end{tabularx}
+
+\begin{tight}
+\item set1：從官方訓練流程 ID 0–999 保留 100 個 ID 驗證；測試仍為 ID 1000–1499。三組流程 ID 互斥，允許共用初始電路圖。
+\item set2：從官方 18 個訓練電路保留 4 個驗證（20\% 向上取整）；另外 9 個官方測試電路不變。三組電路互斥，屬 inductive 設定。
+\item 先排序群組，再以 NumPy \file{RandomState(2026)} 的 permutation 取前面指定數量。實際群組、筆數與來源 SHA-256 見 \file{docs/protocol_manifest.json}。
+\end{tight}
+
+\textbf{訓練標籤}僅用於損失與梯度；\textbf{驗證標籤}用於超參數選擇與提早停止；\textbf{測試標籤}保留給最終評估。不可反覆查看測試分數調整模型。
+
+set2 訓練階段不能存取驗證／測試電路的結構與特徵，也不能讓其影響 BatchNorm 統計。管線提供的訓練圖 store 只含訓練電路；不得自行重載保留電路。驗證與測試使用 eval 模式及 no\_grad，只編碼當次資料集合的圖。
+
+\newpage
+\sectionhead{四、資料與模型共同基線}
+隨附資料包含 27 張初始圖，共 981,199 個頂點，最大一張有 139,719 個頂點。電路與 1500 條流程形成 40,500 個配對，但只有 27 個不同電路，不能視為 40,500 個獨立電路。
+
+快取的圖輸入只有 \file{node_type}（PI／AND／PO 類別）、\file{ninv}（反相入邊個數 0／1／2）、\file{edge_index}。\textbf{未載入每條邊的反相旗標}，因此是簡化表示，也沒有另做特徵正規化。節點屬性是輸入，模型透過可學習權重產生表示。
+
+\begin{tabularx}{\textwidth}{@{}p{3.2cm}X@{}}
+\toprule
+\rowcolor{headfill}\textbf{元件} & \textbf{必做共同基線}\\
+\midrule
+圖編碼器 & 3 層 GCN／GraphSAGE／GAT，維度 64；每層接 BatchNorm，前兩層接 ReLU。\\
+GAT & 4 個 attention heads 平均，輸出仍為 64 維。\\
+圖彙整 & 串接 mean 與 max pooling，輸出 128 維。\\
+流程編碼器 & 每步 32 維 embedding，按順序攤平 20 步，線性投影至 128 維並接 ReLU。\\
+回歸 head & 圖與流程表示串接，經 128 維 MLP、Dropout 0.1，輸出一個分數。\\
+無圖 MLP & 同一流程編碼器與回歸 head，只看流程。\\
+\bottomrule
+\end{tabularx}
+
+\textbf{學生實作：}\file{models.py} 中的模型，以及 \file{train.py} 的 \file{train_epoch()}、\file{evaluate()}。依 docstring 的輸入、輸出與兩段式 API 實作；\file{NodeEncoder} 已完成作範例。資料管線與評估協議不得改動。
+
+先完成共同基線；延伸實驗可以修改架構與特徵，但須保留呼叫介面、另存結果並說明改動。這些模型是課程設計，不是官方 NetV1／NetV2／NetV3 的精確重現。
+
+\newpage
+\sectionhead{五、訓練、評估與實驗比較}
+\textbf{四種共同基線每個 epoch 都只更新一次。}GNN 透過已提供的 \file{encode_split_designs()}，對訓練電路編碼一次並保留梯度；輸出列仍對應全域電路索引，未參與的列只是零值位置。
+
+以 2048 筆為 minibatch，將各 batch 的 MSE 乘上「該 batch 筆數／全部訓練筆數」後加總，最後做一次 backward 與 Adam step。\textbf{無圖 MLP 也採同樣規則}。不可 detach 圖表示；管線會檢查更新次數。
+
+預設 Adam 學習率 0.001、weight decay 0.00001、80 epochs；每 2 epochs 驗證，patience 為 20 epochs。只依驗證分數保留最佳權重，恢復後才計算測試分數。使用種子 1、2、3，切分種子仍固定為 2026。
+
+\begin{tight}
+\item 主指標為\textbf{測試集合}上的正規化 MSE，另回報 MAE、R 平方、每電路誤差與三個種子中最差的 MSE。平均值與樣本標準差皆須回報。
+\item 零分數參考：恆預測 0，相當於使用該電路完整答案的平均值；它是歷史協議的參考，不是新電路可部署基線。必須加入無圖 MLP 比較。
+\item 跨模型使用相同切分、共同排程與可比較的超參數搜尋預算，先依驗證結果選模型，再做最終測試。
+\end{tight}
+
+\textbf{歷史參考：}官方 README 的 Case-I 最佳 MSE 為 NetV3 的 0.579 ± 0.02，Case-II 為 NetV2 的 1.236 ± 0.15。這些是既有執行結果；驗證方式、資料涵蓋、模型與排程可能不同，不能直接認定公平超越論文。
+
+\textbf{評分著重實作正確、比較公平、分析有據與可重現，不要求勝過歷史數字。}新版協議與 v1.0.0 不同，不能混合兩版成績。
+
+\newpage
+\sectionhead{六、操作、輸出與選做延伸}
+Python 至少 3.10，安裝 \file{requirements.txt}。正式共同基線使用 CPU；MPS 有相容性與非決定性風險。先在根目錄檢查資料，完成 TODO 後再訓練：\par
+\code{python openabc_gnn/check_data.py}\par
+
+在 \file{openabc_gnn/} 執行：\par
+\code{python train.py --split set1 --model gcn --seed 1}\par
+\code{--device cpu --epochs 80 --patience 20 --eval-every 2}\par
+\code{--outdir results/single-baseline}\par
+以上三列是同一個指令。完整掃描用 \file{./run_all.sh}，共 4 模型 × 2 切分 × 3 種子＝24 次執行。
+
+每輪建立新的結果目錄。任何工作失敗會回傳非零，不產生正式摘要；建議先循序執行。圖計算會保留至 backward，切分 forward 的 chunks 不保證降低峰值記憶體，也會改變 BatchNorm 分組。
+
+每次保存 JSON（參數、版本、來源雜湊、切分與各電路指標）、最佳權重 \file{.best.pt}、測試預測 \file{.predictions.csv}。彙總要求全部 24 次、每組恰有種子 1／2／3，拒絕 smoke、混合協議、程式、環境或共同設定；包含平均、標準差與最差種子。除錯用 \file{OPENABC_SMOKE_LIMIT} 的成績不可作正式結果。
+
+\textbf{選做方向：}
+\begin{tight}
+\item 電路統計＋流程 MLP：初始節點數、邊數、類型比例或度數統計，加上流程表示，分辨電路統計與連線結構的價值。轉換只用訓練資料擬合。
+\item 可部署目標：例如最終／初始節點數比例。另定協議與結果目錄，不與歷史正規化 MSE 直接比較。
+\item V3 是\textbf{未見電路—流程配對}；電路與流程個別可在訓練出現，不是兩者都全新。須自行保存切分及驗證規則；目前 CLI 與批次腳本只支援 set1／set2。
+\end{tight}
+
+\newpage
+\sectionhead{七、分組、報告與展示}
+每組 3–4 人，共用本主題。名單須說明實驗切入點，例如架構延伸、特徵設計或每電路誤差分析。
+
+\textbf{2026/11/30（一）23:59 前}，於新雲端數位學習平台繳交組別編號、全體成員學號與姓名、題目方向（2–3 句）及預定使用資料集。逾期未繳交者由教師統一分配組別與題目。
+
+\textbf{書面報告：}
+\begin{tight}
+\item A4、11 pt、單行距；內文建議 6–10 頁，不含參考文獻與附錄。
+\item 包含問題定義與動機、相關工作、方法與關鍵公式、資料與評估設定、基線比較、結果與分析、討論與限制、成員分工、AI 工具使用揭露及參考文獻。
+\item 圖表、公式及引用文字須標示來源；自行製作或修改者亦須註明。資料引用 OpenABC-D 論文與 DOI，使用官方程式碼時須明確標示範圍。
+\item 禁止直接使用 NotebookLM 等類似工具產生報告。可使用 AI 輔助翻譯、釐清概念或潤飾文字，但須自行查核，並揭露工具名稱與使用方式。
+\end{tight}
+
+\textbf{期末展示：}2026/12/24（四）與 2026/12/31（四）課堂時間，梯次與順序另行公布；兩次皆須出席。每組 30 分鐘，含技術報告、現場示範與問答，時間分配自訂。全員須上場，每人至少負責一段報告或問答。
+
+\begin{tabularx}{\textwidth}{@{}p{4.3cm}X@{}}
+\toprule
+\rowcolor{headfill}\textbf{項目} & \textbf{截止／日期}\\
+\midrule
+小組名單 & 2026/11/30（一）23:59\\
+書面報告與程式碼 & 2026/12/23（三）19:00，所有組別統一繳交\\
+期末展示 & 2026/12/24（四）、12/31（四）\\
+\bottomrule
+\end{tabularx}
+
+\newpage
+\sectionhead{八、評分與違規處理}
+\begin{tabularx}{\textwidth}{@{}p{2.8cm}p{1.8cm}X@{}}
+\toprule
+\rowcolor{headfill}\textbf{項目} & \textbf{配分} & \textbf{評分重點}\\
+\midrule
+程式實作 & 40 分 & 模型正確、訓練完整；基線比較與量化結果；可執行及重現；來源與授權清楚。\\
+書面報告 & 30 分 & A4、11 pt、單行距；結構完整、圖表與來源清楚；有據的結果與限制討論；AI 揭露完整。\\
+展示與問答 & 30 分 & 30 分鐘內完成；現場示範可執行；能回答方法與實驗細節；全員參與、分工明確。\\
+\bottomrule
+\end{tabularx}
+
+專題總分 100 分，換算學期總分 40\%。未講完或展示完的內容不列入評分，時間掌握納入展示與問答。
+
+經查證直接使用工具產生報告或簡報、或抄襲他人成果而未標示來源，該組專題總分以 0 分計，不適用上述配分。違規認定以具體證據及學生說明為依據，不以簡報風格或 AI 偵測工具結果單獨判定。
+
+\sectionhead{九、資料來源與參考資源}
+OpenABC-D 為 29 個開源設計、1500 條流程、每條 20 步的資料集；本專題僅附基準切分涉及的 27 張初始圖、流程與答案統計。資料授權依 Zenodo 紀錄，來源與骨架範圍見 \file{CREDITS.md}；沒有附上游程式碼目錄或論文 PDF。
+\begin{tight}
+\item OpenABC-D 論文：\url{https://arxiv.org/abs/2110.11292}
+\item 官方程式與歷史結果：\url{https://github.com/NYU-MLDA/OpenABC}
+\item 資料集 DOI：\url{https://doi.org/10.5281/zenodo.6399454}
+\item ABC-RL 後續研究：\url{https://arxiv.org/abs/2401.12205}
+\end{tight}
+\end{document}

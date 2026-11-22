@@ -1,220 +1,126 @@
-"""Aggregate OpenABC-D benchmark results into a Markdown summary.
+"""Strict formal summary: current protocol, all 24 runs, seeds 1/2/3, no smoke.
 
-Reads every ``<results-dir>/*.json`` written by :mod:`train` (one file per
-split x model x seed), aggregates over seeds, and writes
-``<results-dir>/summary.md``.
-
-All numbers are in the *per-design normalized target* space: the target is the
-final AIG node count after a synthesis recipe, normalized with the mean/std of
-that same design's 1500 recipe outcomes.
+Historical paper figures are context only, not a reproduction or a leaderboard.
+Use a new result directory for each sweep; legacy/incomplete experiments cannot
+silently contribute to a formal comparison.
 """
-
 from __future__ import annotations
 
 import argparse
-import glob
+from collections import defaultdict
+import hashlib
 import json
+import math
+from pathlib import Path
 import statistics
 import sys
-from collections import defaultdict
-from pathlib import Path
-from typing import Dict, List, Tuple
 
-MODEL_ORDER = ["gcn", "sage", "gat", "mlp"]
-SPLIT_ORDER = ["set1", "set2"]
-
-# --------------------------------------------------------------------------- #
-# Reference numbers copied from the official OpenABC-D README
-# (https://github.com/NYU-MLDA/OpenABC).  They are NOT produced by this code;
-# they are printed as a static comparison block only.
-#   Case-I  == our split "set1" (new recipes on seen designs)
-#   Case-II == our split "set2" (unseen designs)
-# NetV1 / NetV2 / NetV3 are the paper's three GNN variants; the numbers are
-# test MSE on the same normalized target ('nodes'), reported as mean +- std
-# over their seeds.
-# --------------------------------------------------------------------------- #
-REFERENCE_CASE1 = {
-    "NetV1": (0.648, 0.05),
-    "NetV2": (0.815, 0.02),
-    "NetV3": (0.579, 0.02),
-}
-REFERENCE_CASE2 = {
-    "NetV1": (10.59, 2.78),
-    "NetV2": (1.236, 0.15),
-    "NetV3": (1.470, 0.14),
-}
+from protocol import MODELS, SPLITS, SEEDS, NORMALIZATION, OPTIMIZATION, PROTOCOL_VERSION
 
 
-def parse_args(argv: List[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Summarize OpenABC-D run results.")
-    parser.add_argument("--results-dir", default="results", help="directory holding *.json runs")
-    return parser.parse_args(argv)
-
-
-def load_runs(results_dir: Path) -> Tuple[Dict[Tuple[str, str], List[dict]], List[str]]:
-    """Group run records by ``(split, model)``; also return skipped-file notes."""
-    grouped: Dict[Tuple[str, str], List[dict]] = defaultdict(list)
-    notes: List[str] = []
-    for path in sorted(glob.glob(str(results_dir / "*.json"))):
-        name = Path(path).name
+def load_runs(results_dir: Path) -> dict:
+    grouped = defaultdict(list)
+    manifests = {}
+    common = None
+    for path in sorted(results_dir.glob("*.json")):
         try:
-            with open(path, "r", encoding="utf-8") as handle:
-                record = json.load(handle)
-            split = str(record["split"])
-            model = str(record["model"])
-            required = ("seed", "test_mse", "test_mae", "test_r2", "null_baseline_mse")
-            missing = [key for key in required if key not in record]
-            if missing:
-                raise KeyError(f"missing keys {missing}")
-        except Exception as exc:  # noqa: BLE001 - a broken file must not kill the summary
-            notes.append(f"`{name}` skipped ({type(exc).__name__}: {exc})")
-            continue
-        grouped[(split, model)].append(record)
-    return grouped, notes
+            record = json.loads(path.read_text())
+            key = (record["split"], record["model"])
+            if key[0] not in SPLITS or key[1] not in MODELS:
+                raise ValueError("unknown split/model")
+            if type(record["seed"]) is not int or record["seed"] not in SEEDS:
+                raise ValueError("expected seed 1, 2 or 3")
+            if record["protocol_version"] != PROTOCOL_VERSION:
+                raise ValueError("legacy or different protocol")
+            if record["normalization"] != NORMALIZATION or record["optimization"] != OPTIMIZATION:
+                raise ValueError("different target normalization or optimizer update policy")
+            if record["smoke"] is not False or "smoke_limit" in record["manifest"]:
+                raise ValueError("smoke results cannot be summarized as formal experiments")
+            for name in ("test_mse", "test_mae", "test_r2", "null_baseline_mse", "elapsed_sec", "val_mse"):
+                if not math.isfinite(record[name]):
+                    raise ValueError(f"non-finite {name}")
+            manifest_hash = hashlib.sha256(json.dumps(record["manifest"], sort_keys=True).encode()).hexdigest()
+            if manifest_hash != record["manifest_sha256"]:
+                raise ValueError("manifest hash mismatch")
+            if record["manifest"]["protocol_version"] != PROTOCOL_VERSION or record["manifest"]["split"] != key[0]:
+                raise ValueError("manifest protocol/split mismatch")
+            if key[0] in manifests and manifests[key[0]] != manifest_hash:
+                raise ValueError("different validation groups/data within the same split")
+            manifests[key[0]] = manifest_hash
+            # Model type/seed/outdir differ by design; shared schedule and code must agree.
+            config = {k: v for k, v in record["config"].items() if k not in ("split", "model", "seed", "outdir")}
+            signature = (config, record["source_sha256"], record["graph_cache_sha256"], record["versions"], record["device"])
+            if common is not None and signature != common:
+                raise ValueError("mixed code, environment, device or baseline training settings")
+            common = signature
+            for artifact in ("checkpoint", "predictions"):
+                relative = Path(record[artifact])
+                if relative.is_absolute() or relative.name != str(relative) or not (results_dir / relative).is_file():
+                    raise ValueError(f"missing or invalid {artifact} artifact")
+            grouped[key].append(record)
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            raise ValueError(f"{path.name}: {exc}") from exc
+    for split in SPLITS:
+        for model in MODELS:
+            seeds = sorted(r["seed"] for r in grouped[(split, model)])
+            if seeds != list(SEEDS):
+                raise ValueError(f"{split}/{model}: need exactly seeds {list(SEEDS)}, found {seeds}")
+    return grouped
 
 
-def mean_std(values: List[float]) -> Tuple[float, float]:
-    """Population mean and sample standard deviation (0.0 for a single seed)."""
-    if not values:
-        return float("nan"), float("nan")
-    if len(values) == 1:
-        return float(values[0]), 0.0
-    return float(statistics.fmean(values)), float(statistics.stdev(values))
+def mean_std(values):
+    return statistics.fmean(values), statistics.stdev(values)
 
 
-def fmt(value: float, digits: int = 3) -> str:
-    return "n/a" if value != value else f"{value:.{digits}f}"  # NaN check
-
-
-def fmt_pm(mean: float, std: float, digits: int = 3) -> str:
-    if mean != mean:
-        return "n/a"
-    return f"{mean:.{digits}f} ± {std:.{digits}f}"
-
-
-def build_table(grouped: Dict[Tuple[str, str], List[dict]]) -> Tuple[List[str], List[str]]:
-    """Return the results table lines and the list of missing (split, model) pairs."""
+def build_document(grouped: dict) -> str:
     lines = [
-        "| Model | Split | Seeds | Test MSE (mean ± std) | Test MAE | Test R² | Mean time (s) | Device |",
+        "# OpenABC-D 專題共同基線結果", "",
+        f"協議：`{PROTOCOL_VERSION}`。數值皆在每電路全 1500 筆答案正規化後的空間。",
+        "全答案平均值與標準差包含保留答案資訊；本表不是新電路原始節點數的部署評估。", "",
+        "| 模型 | 切分 | 種子數 | Test MSE（平均 ± 標準差） | 最差種子 MSE | Test MAE | Test R² | 平均秒數 |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
-    missing: List[str] = []
-    for split in SPLIT_ORDER:
-        for model in MODEL_ORDER:
-            runs = grouped.get((split, model), [])
-            if not runs:
-                missing.append(f"{split}/{model}")
-                lines.append(f"| {model} | {split} | 0 | n/a | n/a | n/a | n/a | n/a |")
-                continue
-            mse_mean, mse_std = mean_std([float(r["test_mse"]) for r in runs])
-            mae_mean, _ = mean_std([float(r["test_mae"]) for r in runs])
-            r2_mean, _ = mean_std([float(r["test_r2"]) for r in runs])
-            time_mean, _ = mean_std([float(r.get("elapsed_sec", float("nan"))) for r in runs])
-            devices = sorted({str(r.get("device", "?")) for r in runs})
-            lines.append(
-                f"| {model} | {split} | {len(runs)} | {fmt_pm(mse_mean, mse_std)} "
-                f"| {fmt(mae_mean)} | {fmt(r2_mean)} | {fmt(time_mean, 1)} "
-                f"| {', '.join(devices)} |"
-            )
-    return lines, missing
+    for split in SPLITS:
+        for model in MODELS:
+            runs = grouped[(split, model)]
+            mean, std = mean_std([r["test_mse"] for r in runs])
+            worst = max(runs, key=lambda r: r["test_mse"])
+            lines.append(f"| {model} | {split} | 3 | {mean:.4f} ± {std:.4f} | "
+                         f"{worst['test_mse']:.4f}（seed {worst['seed']}） | "
+                         f"{statistics.fmean(r['test_mae'] for r in runs):.4f} | "
+                         f"{statistics.fmean(r['test_r2'] for r in runs):.4f} | "
+                         f"{statistics.fmean(r['elapsed_sec'] for r in runs):.1f} |")
+    lines += ["", "## 零分數參考", "", "恆預測正規化分數 0，相當於使用該電路全部答案的平均值。"]
+    for split in SPLITS:
+        values = [r["null_baseline_mse"] for model in MODELS for r in grouped[(split, model)]]
+        if max(values) - min(values) > 1e-8:
+            raise ValueError(f"{split}: inconsistent zero-score reference; check test data")
+        lines.append(f"- {split}：MSE = {values[0]:.4f}")
+    lines += ["", "## 歷史文獻參考", "",
+              "官方 README 的 Case-I 最佳值為 NetV3 0.579 ± 0.02；Case-II 為 NetV2 1.236 ± 0.15。",
+              "來源：[OpenABC 官方結果](https://github.com/NYU-MLDA/OpenABC#readme)。",
+              "這些是既有執行結果。本專題的驗證切分、模型、訓練排程與資料涵蓋可能不同，不作公平排名或超越論文的認定。", "",
+              "## 重現資訊", "",
+              "各 JSON 保存參數、套件版本、來源雜湊、Git 版本、切分 manifest 與圖快取雜湊；",
+              "對應 `.best.pt` 為驗證分數選出的最佳權重，`.predictions.csv` 保留測試預測。",
+              "每電路誤差在 JSON 的 `per_design`；標準差使用三個種子的樣本標準差。",
+              "模型與超參數先依驗證集決定；測試集僅用於最後評估。", ""]
+    return "\n".join(lines)
 
 
-def build_null_lines(grouped: Dict[Tuple[str, str], List[dict]]) -> List[str]:
-    """Null-baseline (always predict the design mean) MSE per split."""
-    lines: List[str] = []
-    for split in SPLIT_ORDER:
-        values = [
-            float(r["null_baseline_mse"])
-            for (sp, _model), runs in grouped.items()
-            if sp == split
-            for r in runs
-        ]
-        if not values:
-            lines.append(f"- **{split}**: null baseline n/a (no runs)")
-            continue
-        mean, std = mean_std(values)
-        lines.append(f"- **{split}**: null baseline MSE = {fmt_pm(mean, std)}")
-    return lines
-
-
-def build_reference_lines() -> List[str]:
-    """Static block with the official OpenABC-D numbers (see module docstring)."""
-    lines = [
-        "| Reference network | Split | Test MSE (paper) |",
-        "| --- | --- | --- |",
-    ]
-    for split, table in (("set1", REFERENCE_CASE1), ("set2", REFERENCE_CASE2)):
-        for network, (mean, std) in table.items():
-            lines.append(f"| {network} | {split} | {mean:.3f} ± {std:.2f} |")
-    return lines
-
-
-def main(argv: List[str] | None = None) -> int:
-    args = parse_args(argv)
-    results_dir = Path(args.results_dir)
-    if not results_dir.is_dir():
-        print(f"[summarize] results directory not found: {results_dir}", file=sys.stderr)
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--results-dir", required=True)
+    args = parser.parse_args(argv)
+    directory = Path(args.results_dir)
+    try:
+        document = build_document(load_runs(directory))
+    except ValueError as exc:
+        print(f"[summarize] refused: {exc}", file=sys.stderr)
         return 1
-
-    grouped, notes = load_runs(results_dir)
-    table_lines, missing = build_table(grouped)
-    null_lines = build_null_lines(grouped)
-    reference_lines = build_reference_lines()
-
-    document: List[str] = [
-        "# OpenABC-D QoR prediction — results summary",
-        "",
-        "Graph-level regression of the final AIG node count after a 20-step "
-        "synthesis recipe, with per-design target normalization "
-        "(mean/std over all 1500 recipes of the design).",
-        "",
-        "## Our runs",
-        "",
-        *table_lines,
-        "",
-        "## Null baseline (predict the per-design mean, i.e. 0.0 after normalization)",
-        "",
-        *null_lines,
-        "",
-        "## Reference numbers (static, from the official OpenABC-D README)",
-        "",
-        "<!-- Hardcoded from https://github.com/NYU-MLDA/OpenABC; not produced by this repo. -->",
-        "<!-- Case-I corresponds to our `set1`, Case-II to our `set2`. -->",
-        "",
-        *reference_lines,
-        "",
-        "## Footnote",
-        "",
-        "- All numbers are MSE / MAE / R² on the normalized target `nodes` "
-        "(final AIG node count) using the same per-design normalization protocol "
-        "as the official code (`computeMeanAndVarianceOfTargets` + "
-        "`addNormalizedTargets`).",
-        "- The `mlp` row is a no-graph control: it predicts from the synthesis "
-        "recipe alone.",
-        "- The reference rows are the paper's NetV1/NetV2/NetV3 GNN variants; our "
-        "rows are GCN/SAGE/GAT/MLP runs with a different architecture and "
-        "training schedule, so they are not a like-for-like reproduction.",
-    ]
-
-    if missing:
-        document += [
-            "",
-            "## Missing or incomplete runs",
-            "",
-            *[f"- `{item}`: no result JSON found" for item in missing],
-        ]
-    if notes:
-        document += [
-            "",
-            "## Skipped files",
-            "",
-            *[f"- {note}" for note in notes],
-        ]
-
-    out_path = results_dir / "summary.md"
-    out_path.write_text("\n".join(document) + "\n", encoding="utf-8")
-    print("\n".join(document))
-    print(f"\n[summarize] wrote {out_path}")
+    (directory / "summary.md").write_text(document)
+    print(document)
+    print(f"[summarize] wrote {directory / 'summary.md'}")
     return 0
 
 

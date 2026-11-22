@@ -36,7 +36,7 @@ import torch
 from torch import Tensor, nn
 from torch_geometric.nn import GATConv, GCNConv, SAGEConv, global_max_pool, global_mean_pool
 
-# --- fixed architecture hyper-parameters (shared with the paper protocol) ---
+# --- required course baseline architecture; extension experiments may change it ---
 EMB_DIM: int = 64
 RECIPE_EMB_DIM: int = 32
 RECIPE_HIDDEN: int = 128
@@ -51,7 +51,7 @@ class NodeEncoder(nn.Module):
     """Embed the two discrete node attributes and fuse them into ``emb_dim``.
 
     ``node_type`` is a categorical AIG node kind, ``num_inverted_predecessors``
-    is the (clipped) count of inverted fan-ins and is also treated as a small
+    is the count of inverted fan-ins and is also treated as a small
     categorical attribute, matching the original OpenABC-D data encoding.
 
     This class is a complete worked example: implement the remaining classes in
@@ -98,7 +98,7 @@ def _make_conv(kind: str, emb_dim: int) -> nn.Module:
 class GraphEncoder(nn.Module):
     """3-layer message-passing encoder producing one vector per AIG.
 
-    Layer stack (must match the protocol):
+    Layer stack for the required course baseline (extensions must be reported separately):
 
     * ``conv -> BatchNorm1d`` for every one of the ``num_layers`` layers;
     * ``ReLU`` **between** layers, and **no** activation after the last layer;
@@ -185,7 +185,7 @@ class HeadMLP(nn.Module):
 class GraphQoRModel(nn.Module):
     """AIG graph + recipe -> normalized final node count.
 
-    The forward pass is split in two so that training can encode every design
+    The forward pass is split in two so that training can encode every active training design
     graph once per epoch and then reuse those embeddings across many cheap
     recipe batches:
 
@@ -198,8 +198,9 @@ class GraphQoRModel(nn.Module):
     * ``recipe_encoder = RecipeEncoder(RECIPE_HIDDEN)``;
     * ``head = HeadMLP(2 * emb_dim + RECIPE_HIDDEN)``.
 
+    Preserve this API in both baseline and extension experiments.
     The two-stage API is mandatory: the training loop calls ``encode_graph``
-    once per epoch (possibly with gradients retained) and then calls
+    once per active training design per epoch (with gradients retained) and then calls
     ``predict`` for every recipe minibatch, so ``predict`` must not re-run the
     GNN.
     """

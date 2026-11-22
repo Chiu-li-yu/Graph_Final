@@ -1,86 +1,40 @@
-"""Training pipeline for the OpenABC-D graph-level QoR regression benchmark.
+"""Student pipeline: OpenABC-D historical normalized-score prediction.
 
-**Student skeleton** -- this file is handed out as part of the final project.
-Most of the pipeline is provided and must not be rewritten:
+Implement models.py, train_epoch() and evaluate(); their TODOs are intentional.
+Official train/test CSVs and all-1500-outcome target normalization are retained.
+The latter uses held-out answer statistics: this is a historical benchmark score,
+not deployable raw node-count prediction on a new circuit.
 
-Provided (already implemented)
-------------------------------
-* data loading / official splits / per-design target normalization
-  (:func:`build_split` and friends);
-* graph caching helpers (:func:`collate_chunk`, :func:`encode_designs`);
-* metrics, seeding, device selection, CLI parsing;
-* :func:`main`: training loop, validation/early stopping, null baseline,
-  best-checkpoint restore, result JSON writing and the MPS error fallback.
+Course protocol v1.1: validation groups are fixed independently of run seeds:
+set1 holds out 10% of training recipe IDs, set2 holds out 20% of training designs
+(rounded up). Training graph stores exclude validation-only and test designs.
+All four baseline models take ONE Adam step per epoch using sample-weighted MSE.
+Graph embeddings are computed once per active training design with gradients.
+Chunking limits individual forward sizes, but retained autograd graphs still
+consume memory until backward; it does not guarantee a lower peak memory bound.
 
-To implement (TODO)
--------------------
-* :func:`train_epoch` -- one training epoch;
-* :func:`evaluate` -- full-split inference;
-* the model classes in :mod:`models`.
-
-The shared evaluation protocol is fixed -- do not change the official CSVs,
-the per-design normalization (mean/std over all 1500 recipes), the target
-variable (``numNodes``), the validation carve-out, the metric definitions or
-the seeds.  Model architecture, features, hyper-parameters and the training
-schedule are where you are expected to experiment.
-
-Task
-----
-Given (a) the *initial* AIG of a hardware design and (b) a 20-step
-logic-synthesis recipe (op codes 0..6), predict the final AIG node count after
-the recipe is applied.  Targets are normalized per design with the mean/std of
-that design's 1500 recipe outcomes (the official OpenABC-D protocol).
-
-Benchmark splits (official CSVs)
---------------------------------
-set1  "new recipes on seen designs": train synIDs 0-999, test 1000-1499, 27 designs.
-set2  "unseen designs": train 18 designs, test 9 held-out designs, all recipes.
-
-Efficiency hint
----------------
-A design graph can have up to ~140k nodes and every recipe for that design
-shares the same graph.  Re-running the GNN for every one of the ~24k training
-samples per epoch would repeat the same expensive forward pass (up to 1000
-times per design).  The intended structure is therefore:
-
-1. encode every design graph **once per epoch** with
-   :func:`encode_designs` (and ``model.encode_graph``);
-2. slice the resulting ``[num_designs, 2*emb_dim]`` tensor per minibatch and
-   call ``model.predict``, which only runs the cheap recipe encoder + head.
-
-With this split a full epoch backpropagates through the graph once, so the
-epoch's weighted minibatch losses are accumulated into a single scalar and
-``backward`` runs once (one Adam step per epoch).  The naive alternative --
-re-running the graph forward inside every minibatch -- is still correct and
-passes the tests, but is roughly an order of magnitude slower.
-
-Determinism
------------
-All RNGs are seeded (``--seed``) and the data order is fully determined by the
-seed, so repeated runs on CPU are reproducible.  MPS uses nondeterministic
-fused kernels, so small run-to-run differences on Apple GPUs are expected.
-
-Environment variables
----------------------
-OPENABC_SMOKE_LIMIT
-    Debug-only escape hatch: when set to an integer ``n``, the training split
-    (and proportionally the validation split) is subsampled to ~``n`` samples
-    and the test set is left untouched.  Unused (and unset) for real runs, so
-    full runs are never limited.
+OPENABC_SMOKE_LIMIT subsamples train/validation for debugging, never test.
+Smoke results carry an explicit flag and are rejected by formal summarization.
 """
 
 from __future__ import annotations
 
 import argparse
 import copy
+import csv
+import hashlib
+import importlib.metadata
+import math
+import platform
 import json
 import os
 import pickle
 import random
 import re
+import subprocess
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -96,6 +50,7 @@ if str(PACKAGE_DIR) not in sys.path:  # allow `python3 path/to/train.py`
 
 from prepare_data import OPENABC_DIR, load_design_graphs  # noqa: E402
 from models import build_model  # noqa: E402
+from protocol import PROTOCOL_VERSION, VALIDATION_SEED, NORMALIZATION, OPTIMIZATION  # noqa: E402
 
 DATASET_DIR = OPENABC_DIR / "root" / "OPENABC2_DATASET"
 STATS_FILE = DATASET_DIR / "synthesisStatistics.pickle"
@@ -105,7 +60,6 @@ RECIPE_LEN = 20
 NUM_RECIPES = 1500
 TARGET_INDEX = 0  # synthesisStatistics layout: [numNodes, depth, misc, area, delay]
 BATCH_SIZE = 2048
-VAL_EVERY = 10  # every 10th training sample becomes validation
 EVAL_BATCH_SIZE = 8192
 
 FILE_PATTERN = re.compile(r"^(?P<design>.+)_syn(?P<syn_id>\d+)_step0")
@@ -125,6 +79,7 @@ class SplitTensors:
     test_design: Tensor
     test_syn: Tensor
     test_y: Tensor
+    manifest: dict = field(default_factory=dict)
 
 
 # --------------------------------------------------------------------------- #
@@ -162,10 +117,11 @@ def load_recipe_table() -> Tensor:
     """``[1500, 20]`` int64 table of recipe op codes indexed by ``synID``."""
     with open(SYNTH_ID2VEC_FILE, "rb") as handle:
         raw = pickle.load(handle)
-    table = torch.zeros(NUM_RECIPES, RECIPE_LEN, dtype=torch.long)
-    for syn_id, ops in raw.items():
-        if 0 <= int(syn_id) < NUM_RECIPES and len(ops) == RECIPE_LEN:
-            table[int(syn_id)] = torch.tensor(ops, dtype=torch.long)
+    if set(raw) != set(range(NUM_RECIPES)):
+        raise ValueError("recipe table must contain every synID 0..1499 exactly once")
+    table = torch.tensor([raw[i] for i in range(NUM_RECIPES)], dtype=torch.long)
+    if table.shape != (NUM_RECIPES, RECIPE_LEN) or not bool(((table >= 0) & (table < 7)).all()):
+        raise ValueError("expected 1500 recipes of 20 op codes in 0..6")
     return table
 
 
@@ -176,9 +132,20 @@ def build_split(split: str, stats: Dict[str, List[List[float]]]) -> SplitTensors
     the recipes that happen to be in the training split), matching the official
     ``computeMeanAndVarianceOfTargets`` / ``addNormalizedTargets`` helpers.
     """
+    if split not in ("set1", "set2"):
+        raise ValueError("only set1 and set2 are implemented; V3 is an optional extension")
     train_designs, train_syn = read_dataset_csv(DATASET_DIR / f"train_data_{split}.csv")
     test_designs, test_syn = read_dataset_csv(DATASET_DIR / f"test_data_{split}.csv")
 
+    train_pairs, test_pairs = set(zip(train_designs, train_syn)), set(zip(test_designs, test_syn))
+    if len(train_pairs) != len(train_syn) or len(test_pairs) != len(test_syn) or train_pairs & test_pairs:
+        raise ValueError("duplicate samples or overlapping official train/test pairs")
+    if split == "set1" and set(train_syn) & set(test_syn):
+        raise ValueError("set1 must hold out recipe IDs")
+    if split == "set2" and set(train_designs) & set(test_designs):
+        raise ValueError("set2 must hold out designs")
+    if any(syn < 0 or syn >= NUM_RECIPES for _, syn in train_pairs | test_pairs):
+        raise ValueError("synID outside 0..1499")
     designs = sorted(set(train_designs) | set(test_designs))
     for design in designs:
         if design not in stats:
@@ -188,8 +155,8 @@ def build_split(split: str, stats: Dict[str, List[List[float]]]) -> SplitTensors
     normalizers: Dict[str, Tuple[float, float]] = {}
     for design in designs:
         counts = np.asarray(stats[design][TARGET_INDEX], dtype=np.float64)
-        if counts.shape[0] != NUM_RECIPES:
-            raise ValueError(f"{design}: expected {NUM_RECIPES} target values, got {counts.shape[0]}")
+        if counts.shape != (NUM_RECIPES,) or not np.isfinite(counts).all():
+            raise ValueError(f"{design}: expected {NUM_RECIPES} finite target values, got shape {counts.shape}")
         normalizers[design] = (float(counts.mean()), float(counts.std()))
 
     def to_tensors(names: Sequence[str], syn_ids: np.ndarray) -> Tuple[Tensor, Tensor, Tensor]:
@@ -208,8 +175,37 @@ def build_split(split: str, stats: Dict[str, List[List[float]]]) -> SplitTensors
     train_design, train_syn_t, train_y = to_tensors(train_designs, train_syn)
     test_design, test_syn_t, test_y = to_tensors(test_designs, test_syn)
 
-    # Validation carve-out: every 10th sample of the official training list.
-    val_mask = torch.arange(train_y.numel()) % VAL_EVERY == 0
+    # Use a private generator: changing the model seed never changes validation.
+    rng = np.random.RandomState(VALIDATION_SEED)
+    groups = sorted(set(train_syn.tolist())) if split == "set1" else sorted(set(train_designs))
+    count = math.ceil(len(groups) * (0.1 if split == "set1" else 0.2))
+    if count >= len(groups):
+        raise ValueError("not enough groups for disjoint train/validation")
+    held_out = sorted(groups[int(i)] for i in rng.permutation(len(groups))[:count])
+    values = train_syn.tolist() if split == "set1" else train_designs
+    held_set = set(held_out)
+    val_mask = torch.tensor([v in held_set for v in values], dtype=torch.bool)
+    manifest = {
+        "protocol_version": PROTOCOL_VERSION,
+        "split": split,
+        "validation_seed": VALIDATION_SEED,
+        "validation_group": "recipe_id" if split == "set1" else "design",
+        "validation_groups": held_out,
+        "normalization": NORMALIZATION,
+        "train_designs": sorted(set(np.array(train_designs)[~val_mask.numpy()].tolist())),
+        "val_designs": sorted(set(np.array(train_designs)[val_mask.numpy()].tolist())),
+        "test_designs": sorted(set(test_designs)),
+        "source_sha256": {
+            name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for name, path in {
+                "train_csv": DATASET_DIR / f"train_data_{split}.csv",
+                "test_csv": DATASET_DIR / f"test_data_{split}.csv",
+                "statistics": STATS_FILE,
+                "recipe_table": SYNTH_ID2VEC_FILE,
+            }.items()
+        },
+        "sizes": {"train": int((~val_mask).sum()), "val": int(val_mask.sum()), "test": len(test_syn)},
+    }
     return SplitTensors(
         designs=designs,
         train_design=train_design[~val_mask],
@@ -221,6 +217,7 @@ def build_split(split: str, stats: Dict[str, List[List[float]]]) -> SplitTensors
         test_design=test_design,
         test_syn=test_syn_t,
         test_y=test_y,
+        manifest=manifest,
     )
 
 
@@ -231,7 +228,7 @@ def apply_smoke_limit(data: SplitTensors) -> SplitTensors:
         return data
     limit = int(raw)
     if limit <= 0:
-        return data
+        raise ValueError("OPENABC_SMOKE_LIMIT must be a positive integer when set")
 
     def subsample(x: Tensor, n: int) -> Tensor:
         if x.numel() <= n:
@@ -257,6 +254,7 @@ def apply_smoke_limit(data: SplitTensors) -> SplitTensors:
         test_design=data.test_design,
         test_syn=data.test_syn,
         test_y=data.test_y,
+        manifest={**data.manifest, "smoke_limit": limit},
     )
 
 
@@ -276,7 +274,9 @@ def move_graphs_to_device(graphs: Dict[str, Dict[str, Tensor]], device: torch.de
 
 def make_chunks(designs: Sequence[str], n_chunks: int) -> List[List[str]]:
     """Split the design list into ``n_chunks`` contiguous chunks."""
-    n_chunks = max(1, min(n_chunks, len(designs)))
+    if not designs or n_chunks < 1:
+        raise ValueError("need at least one design and a positive chunk count")
+    n_chunks = min(n_chunks, len(designs))
     size = (len(designs) + n_chunks - 1) // n_chunks
     return [list(designs[i : i + size]) for i in range(0, len(designs), size)]
 
@@ -315,6 +315,10 @@ def encode_designs(
     ``with_grad=False`` is used for validation/test, where the embeddings are
     final features and must not keep the (large) graph alive.
     """
+    if with_grad != model.training:
+        raise ValueError("training encoding requires train()/grad; evaluation requires eval()/no_grad")
+    if any(name not in store for name in designs):
+        raise ValueError("requested a design outside the provided graph store")
     embeddings: List[Tensor] = []
     context = torch.enable_grad() if with_grad else torch.no_grad()
     with context:
@@ -322,6 +326,36 @@ def encode_designs(
             node_type, ninv, edge_index, batch = collate_chunk(store, chunk, device)
             embeddings.append(model.encode_graph(node_type, ninv, edge_index, batch))
     return embeddings[0] if len(embeddings) == 1 else torch.cat(embeddings, dim=0)
+
+
+def graph_store_for(store: GraphStore, data: SplitTensors, design_idx: Tensor) -> GraphStore:
+    """Restrict physical graph access to the designs belonging to one split."""
+    ids = sorted(set(design_idx.tolist()))
+    if not ids or ids[0] < 0 or ids[-1] >= len(data.designs):
+        raise ValueError("empty or out-of-range design indices")
+    return {data.designs[i]: store[data.designs[i]] for i in ids}
+
+
+def encode_split_designs(model, store: GraphStore, data: SplitTensors,
+                         design_idx: Tensor, device: torch.device,
+                         n_chunks: int, with_grad: bool) -> Tensor:
+    """Encode only active designs and return rows indexed by GLOBAL design ID.
+
+    Inactive rows are zero placeholders, never encoded. index_copy preserves
+    gradients into active embeddings. A training request may only use actual
+    training designs, even if the caller accidentally supplies a larger store.
+    Use data.train_design for training and the supplied design_idx for evaluation.
+    """
+    ids = sorted(set(design_idx.tolist()))
+    if with_grad and not set(ids) <= set(data.train_design.tolist()):
+        raise ValueError("held-out design requested during training")
+    selected = graph_store_for(store, data, design_idx)
+    active = encode_designs(model, selected, [data.designs[i] for i in ids],
+                            device, n_chunks, with_grad)
+    context = torch.enable_grad() if with_grad else torch.no_grad()
+    with context:
+        return active.new_zeros((len(data.designs), active.size(1))).index_copy(
+            0, torch.tensor(ids, device=device), active)
 
 
 # --------------------------------------------------------------------------- #
@@ -338,35 +372,25 @@ def train_epoch(
     n_chunks: int,
     is_graph_model: bool,
 ) -> float:
-    """Run one training epoch and return its mean training MSE (``float``).
+    """Implement the COMMON BASELINE protocol, returning mean training MSE.
 
-    Contract
-    --------
-    * ``model.train()`` first.
-    * Iterate over ``data.train_y`` (``n = data.train_y.numel()``) in batches of
-      ``BATCH_SIZE``; use ``torch.randperm(n)`` for the epoch order.
-    * Graph models (``is_graph_model=True``): encode **all** design graphs once
-      per epoch via
-      ``encode_designs(model, store, data.designs, device, n_chunks, with_grad=True)``,
-      giving ``[num_designs, 2*emb_dim]``; for each batch slice the rows with
-      ``graph_emb.index_select(0, data.train_design[idx].to(device))``, take
-      ``recipe_table[data.train_syn[idx]].to(device)`` and compute
-      ``F.mse_loss(model.predict(emb, recipe), data.train_y[idx].to(device))``.
-      Do **not** re-run the GNN per minibatch: that is ~10x slower but still
-      correct, so a naive version also passes.
-    * Recipe-only baseline (``is_graph_model=False``): call
-      ``model.predict(None, recipe)`` and take one ordinary optimizer step per
-      minibatch.
-    * Return the sample-weighted mean MSE over the epoch (normalized space) as
-      a Python ``float`` so that ``main`` can log it.
+    * model.train(); optimizer.zero_grad(set_to_none=True) ONCE per epoch.
+    * n = data.train_y.numel(); order = torch.randperm(n); use BATCH_SIZE.
+    * For graph models call encode_split_designs(model, store, data,
+      data.train_design, device, n_chunks, with_grad=True) ONCE. It returns
+      [len(data.designs), 2*emb_dim] with global indexing, but only training
+      designs are encoded. store also physically excludes held-out designs.
+    * For each minibatch idx, gather graph_emb rows with data.train_design[idx]
+      on device (MLP uses None), recipe_table[data.train_syn[idx]].to(device),
+      and data.train_y[idx].to(device). Compute F.mse_loss of predictions/targets.
+    * For BOTH GNN and recipe-only MLP accumulate batch_loss * idx.numel() / n.
+      Backpropagate the sum ONCE, then optimizer.step() ONCE for the whole epoch.
+      Do not detach the graph embeddings or update parameters between batches.
+    * Return the detached sample-weighted loss as a Python float.
 
-    Hints
-    -----
-    With the shared graph forward, accumulate the weighted minibatch losses
-    (``batch_loss * idx.numel() / n``) and backpropagate their sum once at the
-    end of the epoch, then ``optimizer.step()``.  Remember
-    ``optimizer.zero_grad(set_to_none=True)``.  Keep the model in training mode
-    for the whole epoch.
+    More minibatch optimizer steps are an extension experiment, not this baseline.
+    Holding autograd graphs until backward needs memory; n_chunks alone does not
+    release them. Shared graph encoding avoids repeating identical graph work.
     """
     raise NotImplementedError("TODO(學生): 實作 train_epoch()")
 
@@ -390,9 +414,10 @@ def evaluate(
     Contract
     --------
     * ``model.eval()``; the decorator already disables gradients.
-    * For graph models encode **all** graphs in ``data.designs`` once with
-      ``encode_designs(..., with_grad=False)``; for the recipe-only baseline
-      pass ``None`` as the graph embedding.
+    * For graph models call encode_split_designs(model, store, data,
+      design_idx, device, n_chunks, with_grad=False). Only this split's active
+      designs are encoded; output rows retain global design indexing.
+      For the recipe-only baseline pass None as the graph embedding.
     * Walk the split in chunks of ``EVAL_BATCH_SIZE``: take
       ``recipe_table[syn_idx[sl]]``, gather the graph rows with
       ``graph_emb.index_select(0, design_idx[sl].to(device))`` (graph models
@@ -406,6 +431,10 @@ def evaluate(
 
 def metrics(pred: Tensor, target: Tensor) -> Tuple[float, float, float]:
     """MSE, MAE and R^2 in normalized-target space."""
+    if pred.shape != target.shape or pred.ndim != 1 or not pred.numel():
+        raise ValueError("predictions and targets must be nonempty matching 1-D tensors")
+    if not bool(torch.isfinite(pred).all() and torch.isfinite(target).all()):
+        raise ValueError("non-finite predictions or targets")
     mse = float(F.mse_loss(pred, target))
     mae = float((pred - target).abs().mean())
     r2 = float(r2_score(target.numpy(), pred.numpy())) if target.numel() > 1 else float("nan")
@@ -421,9 +450,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--model", choices=["gcn", "sage", "gat", "mlp"], required=True)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--epochs", type=int, default=80)
-    parser.add_argument("--patience", type=int, default=15)
+    parser.add_argument("--patience", type=int, default=20)
     parser.add_argument("--lr", type=float, default=1e-3)
-    parser.add_argument("--device", choices=["auto", "mps", "cpu", "cuda"], default="auto")
+    parser.add_argument("--device", choices=["auto", "mps", "cpu", "cuda"], default="cpu")
     parser.add_argument("--graph-chunks", type=int, default=2)
     parser.add_argument(
         "--eval-every",
@@ -432,7 +461,13 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         help="run validation every N epochs (the final epoch is always validated)",
     )
     parser.add_argument("--outdir", type=str, default="results")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    for key in ("epochs", "patience", "graph_chunks", "eval_every"):
+        if getattr(args, key) < 1:
+            parser.error(f"--{key.replace('_', '-')} must be positive")
+    if not math.isfinite(args.lr) or args.lr <= 0:
+        parser.error("--lr must be finite and positive")
+    return args
 
 
 def resolve_device(name: str) -> torch.device:
@@ -469,10 +504,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     recipe_table = load_recipe_table()
     data = apply_smoke_limit(build_split(args.split, stats))
 
+    train_store = graph_store_for(store, data, data.train_design) if is_graph_model else {}
+    val_store = graph_store_for(store, data, data.val_design) if is_graph_model else {}
+    test_store = graph_store_for(store, data, data.test_design) if is_graph_model else {}
+    outdir = Path(args.outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    stem = f"{args.split}_{args.model}_seed{args.seed}"
+    if any((outdir / (stem + ext)).exists() for ext in (".json", ".best.pt", ".predictions.csv")):
+        raise FileExistsError(f"run already exists: {stem}; choose a new --outdir")
     model = build_model(args.model).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=1e-5)
+    optimizer_steps = [0]
+    def record_step(*_):
+        optimizer_steps[0] += 1
+    optimizer.register_step_post_hook(record_step)
 
-    # Trivial baseline in normalized space: always predict 0.0 (= the design mean).
+    # Historical reference only: zero assumes the all-outcome design normalizer.
     null_baseline = float((data.test_y.double() ** 2).mean())
 
     print(
@@ -491,25 +538,31 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         for epoch in range(1, args.epochs + 1):
             epoch_start = time.perf_counter()
+            steps_before = optimizer_steps[0]
             train_mse = train_epoch(
                 model,
                 optimizer,
-                store,
+                train_store,
                 data,
                 recipe_table,
                 device,
                 args.graph_chunks,
                 is_graph_model,
             )
+            if optimizer_steps[0] - steps_before != 1:
+                raise ValueError("common baseline requires exactly one optimizer.step() per epoch for every model")
+            if not math.isfinite(train_mse):
+                raise ValueError("non-finite training MSE")
             epochs_run = epoch
 
             # Validation is the expensive part (full design forward + head), so
             # it only runs every --eval-every epochs, and on the final epoch.
             should_eval = (epoch % max(1, args.eval_every) == 0) or (epoch == args.epochs)
             if should_eval:
+                model.eval()
                 val_pred, val_target = evaluate(
                     model,
-                    store,
+                    val_store,
                     data,
                     data.val_design,
                     data.val_syn,
@@ -519,7 +572,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     args.graph_chunks,
                     is_graph_model,
                 )
-                val_mse = float(F.mse_loss(val_pred, val_target))
+                if not torch.equal(val_target, data.val_y):
+                    raise ValueError("evaluate must return the supplied validation targets unchanged")
+                val_mse, _, _ = metrics(val_pred, val_target)
                 if val_mse < best_val - 1e-6:
                     best_val = val_mse
                     best_epoch = epoch
@@ -553,13 +608,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return 3
         raise
 
-    if best_state is not None:
-        model.load_state_dict(best_state)
-        model.to(device)
+    if best_state is None:
+        raise RuntimeError("no finite validation checkpoint was selected")
+    model.load_state_dict(best_state)
+    model.to(device)
+    model.eval()
 
     test_pred, test_target = evaluate(
         model,
-        store,
+        test_store,
         data,
         data.test_design,
         data.test_syn,
@@ -569,12 +626,45 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         args.graph_chunks,
         is_graph_model,
     )
+    if not torch.equal(test_target, data.test_y):
+        raise ValueError("evaluate must return the supplied test targets unchanged")
     test_mse, test_mae, test_r2 = metrics(test_pred, test_target)
     elapsed = time.perf_counter() - started
 
-    outdir = Path(args.outdir)
-    outdir.mkdir(parents=True, exist_ok=True)
+    manifest_hash = hashlib.sha256(json.dumps(data.manifest, sort_keys=True).encode()).hexdigest()
+    try:
+        git_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=PACKAGE_DIR, text=True).strip()
+        git_dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=PACKAGE_DIR, text=True))
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        git_sha, git_dirty = None, None
+    versions = {name: importlib.metadata.version(name)
+                for name in ("torch", "torch-geometric", "numpy", "pandas", "scikit-learn")}
+    source_hash = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                   for p in (PACKAGE_DIR / "train.py", PACKAGE_DIR / "models.py", PACKAGE_DIR / "prepare_data.py", PACKAGE_DIR / "protocol.py")}
+    per_design = {}
+    for idx in sorted(set(data.test_design.tolist())):
+        mask = data.test_design == idx
+        mse, mae, r2 = metrics(test_pred[mask], test_target[mask])
+        per_design[data.designs[idx]] = {"n": int(mask.sum()), "mse": mse, "mae": mae, "r2": r2}
     result = {
+        "protocol_version": PROTOCOL_VERSION,
+        "normalization": NORMALIZATION,
+        "optimization": OPTIMIZATION,
+        "smoke": "smoke_limit" in data.manifest,
+        "manifest_sha256": manifest_hash,
+        "manifest": data.manifest,
+        "config": vars(args),
+        "versions": {"python": platform.python_version(), **versions},
+        "runtime": {"platform": platform.platform(), "machine": platform.machine(),
+                    "torch_num_threads": torch.get_num_threads(),
+                    "torch_num_interop_threads": torch.get_num_interop_threads()},
+        "git_sha": git_sha,
+        "git_dirty": git_dirty,
+        "source_sha256": source_hash,
+        "graph_cache_sha256": hashlib.sha256((OPENABC_DIR / "design_graphs.pt").read_bytes()).hexdigest(),
+        "per_design": per_design,
+        "checkpoint": stem + ".best.pt",
+        "predictions": stem + ".predictions.csv",
         "split": args.split,
         "model": args.model,
         "seed": args.seed,
@@ -588,8 +678,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "elapsed_sec": round(elapsed, 2),
         "device": device.type,
     }
-    out_path = outdir / f"{args.split}_{args.model}_seed{args.seed}.json"
-    out_path.write_text(json.dumps(result, indent=2) + "\n")
+    torch.save({"model_state_dict": best_state, "best_epoch": best_epoch,
+                "metadata": {k: v for k, v in result.items() if k != "per_design"}}, outdir / result["checkpoint"])
+    with (outdir / result["predictions"]).open("w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["design", "syn_id", "target_normalized", "prediction_normalized"])
+        writer.writerows((data.designs[d], syn, y, pred) for d, syn, y, pred in zip(
+            data.test_design.tolist(), data.test_syn.tolist(), test_target.tolist(), test_pred.tolist()))
+    out_path = outdir / (stem + ".json")
+    out_path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
 
     print(
         f"[result] {args.split}/{args.model}/seed{args.seed} device={device.type} "

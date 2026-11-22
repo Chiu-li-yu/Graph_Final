@@ -1,0 +1,21 @@
+{
+  "document": "graph-final-project-readme",
+  "version": "v1.1.0",
+  "date": "2026-11-22",
+  "format": "A4 project specification (XeLaTeX, not a slide deck)",
+  "expected_pages": 7,
+  "visual_style": {
+    "font_roles": {
+      "display": "Microsoft JhengHei",
+      "heading": "Microsoft JhengHei",
+      "body": "Microsoft JhengHei",
+      "latin": "Arial",
+      "mono": "Menlo"
+    }
+  },
+  "pdf_export": {
+    "min_font_pt": 14,
+    "cjk_fonts": ["MicrosoftJhengHei"],
+    "timeout_seconds": 180
+  }
+}
