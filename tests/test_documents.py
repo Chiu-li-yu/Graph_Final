@@ -1,6 +1,7 @@
 """Check the shipped PDF and its audit still match the editable sources."""
 import hashlib
 import json
+import re
 from pathlib import Path
 
 import pymupdf
@@ -20,9 +21,13 @@ def test_pdf_sources_audit_and_administrative_dates():
     doc = pymupdf.open(docs/(stem+'.pdf'))
     assert len(doc) == config['expected_pages'] == 7
     text = ''.join(page.get_text() for page in doc)
-    for value in ['2026/11/30', '2026/12/23', '2026/12/24', '2026/12/31', 'NotebookLM',
+    for value in ['2026/12/23', '2026/12/24', '2026/12/31', 'NotebookLM',
                   'python train.py --split set1 --model gcn --seed 1']:
         assert value in text
+    compact = re.sub(r'\s+', '', text)
+    assert '2026/11/30' not in compact
+    for value in ['程式實作20分', '書面報告20分', '展示與問答60分', '由組長', 'group_members.txt']:
+        assert value in compact
     for page in doc:
         for block in page.get_text('dict')['blocks']:
             for line in block.get('lines', []):

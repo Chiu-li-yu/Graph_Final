@@ -1,6 +1,6 @@
 {
   "document": "graph-final-project-readme",
-  "version": "v1.1.0",
+  "version": "v1.1.1",
   "date": "2026-11-22",
   "format": "A4 project specification (XeLaTeX, not a slide deck)",
   "expected_pages": 7,
@@ -15,7 +15,9 @@
   },
   "pdf_export": {
     "min_font_pt": 14,
-    "cjk_fonts": ["MicrosoftJhengHei"],
+    "cjk_fonts": [
+      "MicrosoftJhengHei"
+    ],
     "timeout_seconds": 180
   }
 }

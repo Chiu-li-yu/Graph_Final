@@ -14,11 +14,11 @@
   ],
   "issues": [],
   "limitations": "Font audit covers extractable text. Inspect image formulas, clipping and overlaps visually.",
-  "version": "v1.1.0",
+  "version": "v1.1.1",
   "source": "graph-final-project-readme.tex",
   "audit_engine": "course-creator/scripts/export_pdf.py:audit_pdf",
   "expected_pages": 7,
-  "source_sha256": "b763ae360d42708b4d53d06261d5ee34e4214ff331d13c0ad0bc744676206827",
-  "config_sha256": "07d82388b8b187cfa2893ce700893ee2e4de91cf6688de687d6529b3470bc308",
-  "pdf_sha256": "cfd478af402251637ae643279fddd7779dc45e2e49dc095cb2bc431e1f3f9c68"
+  "source_sha256": "d3419b434ecc1a50e4feb0bf3fa94936c2aa87abeb20a517816f156adc546739",
+  "config_sha256": "bed1a83747e0d3725324b9e1025e30ffe79b910c16a558cbdee0865bc36ac7d9",
+  "pdf_sha256": "b200b2871497970a2dc405b0ed119b0816988a2b92e12e57dbe70b10694c1660"
 }
