@@ -1,0 +1,27 @@
+{
+  "generator": "image_gen (built-in tool)",
+  "asset": "aig-example-imagegen.png",
+  "prompt": "aig-example-imagegen-prompt.md",
+  "image_sha256": "d774eb8343b4e03e6d2e6949bfa889812918d58a5014fbea53cebf4e5363144e",
+  "width_px": 1983,
+  "height_px": 793,
+  "display_width_cm": 12,
+  "visual_review": {
+    "inputs": [
+      "a",
+      "b"
+    ],
+    "gate": "AND",
+    "output": "y",
+    "connections": [
+      "a -> AND (solid)",
+      "b -> AND (dashed, NOT)",
+      "AND -> y (solid)"
+    ],
+    "diagram_matches_caption": true,
+    "smallest_label": "NOT",
+    "approximate_smallest_label_ink_height_px": 100,
+    "approximate_smallest_label_ink_height_at_display_pt": 17.15,
+    "method": "Visual inspection of original PNG and final PDF; raster text is not covered by extractable-font audit."
+  }
+}

@@ -1,0 +1,7 @@
+# AIG 圖示生成提示詞
+
+工具：內建 image_gen。背景為白色，非透明；未使用參考圖片。
+
+Use case: scientific-educational. Create a polished publication-quality educational diagram for a graph theory course explaining a tiny And-Inverter Graph (AIG). White background, crisp dark navy lines, restrained teal accents. Wide landscape composition around 2.5:1. Exactly two circular input nodes labeled 'a' and 'b' at left, vertically separated. Exactly one central square graph vertex labeled 'AND' inside a comfortably large square. Exactly one circular output node labeled 'y' at right. A solid directed arrow from a to the AND vertex. A dashed directed arrow from b to the AND vertex, clearly labeled 'NOT' above that arrow (this denotes inversion of b on the edge, NOT a separate inverter vertex). A solid directed arrow from the AND vertex to y. Every arrow head points left to right toward the AND or output. The a and b arrows reach two separate points on the left boundary of the AND square and do not cross. No other vertices, no other wires, no extra text, no title, no legend, no watermark. Draw the nodes generously sized, highly legible sans serif typography. Labels must be VERY LARGE: the x-height of even the smallest label must exceed 7% of the entire image width, since the diagram will be printed at only 10 cm wide. Use only the exact visible text 'a', 'b', 'AND', 'NOT', 'y'. Preserve adequate white margin around the complete diagram, but no enormous empty margins. This depicts y = a AND (NOT b) without printing that equation.
+
+正式 PDF 嵌入寬度：12 cm。以保存的 PNG 重建文件，不在建置時重新生成影像。

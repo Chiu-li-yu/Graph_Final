@@ -1,6 +1,6 @@
 # 期末專題 Starter Kit：GNN 預測晶片邏輯合成流程品質
 
-圖形理論期末專題，版本 **v1.1.3**，共同評估協議 **`course-v1.1`**。
+圖形理論期末專題，版本 **v1.1.4**，共同評估協議 **`course-v1.1`**。
 給定電路的初始 AIG（And-Inverter Graph）與一條 20 步合成流程（recipe，操作代碼 0–6），
 預測合成後最終 AIG 節點數的**每電路正規化分數**，比較 GCN、GraphSAGE、GAT 與只看流程的 MLP。
 
@@ -156,7 +156,7 @@ python docs/build_spec.py
 ```
 
 說明書來源在 `docs/graph-final-project-readme.tex`，字型與最低字級在 `docs/summary.json`；
-建置需要 XeLaTeX、graphrender 與指定字型；`GRAPHRENDER` 可指定繪圖工具路徑。AIG 圖例來源在 `docs/figures/aig-example.gr.json`，建置時會自動重畫，並以 course creator `scripts/export_pdf.py` 的 `audit_pdf()` 驗證實際 PDF。
+建置需要 XeLaTeX 與指定字型。AIG 圖例使用 imagegen 生成的 `docs/figures/aig-example-imagegen.png`，提示詞與檢查紀錄保存在同目錄；重建文件時嵌入這張影像。PDF 以 course creator `scripts/export_pdf.py` 的 `audit_pdf()` 驗證實際字型，圖片內文字另以最終顯示尺寸目視檢查。
 `COURSE_CREATOR_SKILL` 可指定 skill 路徑。字型檢查報告為 `docs/graph-final-project-readme.pdf.audit.json`。
 測試只驗證提供的協議與管線，不能取代學生對模型與訓練實作的測試。
 

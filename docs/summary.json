@@ -1,6 +1,6 @@
 {
   "document": "graph-final-project-readme",
-  "version": "v1.1.3",
+  "version": "v1.1.4",
   "date": "2026-11-22",
   "format": "A4 project specification (XeLaTeX, not a slide deck)",
   "expected_pages": 7,
@@ -10,8 +10,7 @@
       "heading": "Microsoft JhengHei",
       "body": "Microsoft JhengHei",
       "latin": "Arial",
-      "mono": "Menlo",
-      "diagram": "DejaVu Sans"
+      "mono": "Menlo"
     }
   },
   "pdf_export": {
