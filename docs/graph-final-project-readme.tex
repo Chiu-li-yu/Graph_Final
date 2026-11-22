@@ -10,7 +10,7 @@
 \usepackage{hyperref}
 \definecolor{slate}{RGB}{42,69,102}
 \definecolor{headfill}{RGB}{234,240,246}
-\hypersetup{colorlinks=true,urlcolor=slate,linkcolor=slate,pdftitle={圖形理論期末專題說明書 v1.1.1}}
+\hypersetup{colorlinks=true,urlcolor=slate,linkcolor=slate,pdftitle={圖形理論期末專題說明書}}
 \pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
 \fancyfoot[C]{\fontsize{14.5}{17}\selectfont\thepage\ / 7}
 \setlength{\footskip}{23pt}
@@ -26,8 +26,7 @@
 \fontsize{14.5}{20.5}\selectfont
 {\fontsize{24}{30}\selectfont\bfseries 期末專題說明書}\par
 {\fontsize{18}{24}\selectfont\bfseries\color{slate}GNN 應用於晶片邏輯合成\\OpenABC-D 合成流程品質預測}\par
-圖形理論（Graph Theory）\quad v1.1.1\par
-文件日期：2026 年 11 月 22 日\par
+圖形理論（Graph Theory）\par
 
 \textbf{3–4 人一組，佔學期總分 40\%。}完成程式實作、書面報告與課堂展示，專題總分 100 分。
 
@@ -39,13 +38,13 @@
 \item 圖論關聯包括有向非循環圖、度數、圖改寫與圖層級表示；比較 GCN、GraphSAGE、GAT 與只看流程的 MLP。
 \end{tight}
 \sectionhead{二、正規化的假設與限制}
-每筆節點數先減去該電路\textbf{全部 1500 筆流程答案}的平均值，再除以其母體標準差（若為 0 則除以 1）。這延續歷史基準，但包含驗證與測試答案的分布資訊；統計值不作模型輸入。
+每筆節點數先減去該電路\textbf{全部 1500 筆流程答案}的平均值，再除以其母體標準差（若為 0 則除以 1）。這項轉換使用驗證與測試答案的分布資訊；統計值不作模型輸入。
 
 全新電路通常沒有這些答案統計，因此本任務不是可直接部署的原始節點數預測。把分數還原成節點數仍需要該電路的平均值與標準差。除了這項明定的目標轉換，不得使用測試答案選模型。
 
 \newpage
 \sectionhead{三、固定切分與模型可見的資料}
-協議版本為 \file{course-v1.1}。官方 train/test CSV 不變；驗證資料從官方訓練資料按群組切出，不隨實驗種子改變。
+訓練與測試資料依提供的 train/test CSV 劃分；驗證資料從訓練資料按群組切出，不隨實驗種子改變。
 
 \begin{tabularx}{\textwidth}{@{}p{2.8cm}XX@{}}
 \toprule
@@ -58,8 +57,8 @@
 \end{tabularx}
 
 \begin{tight}
-\item set1：從官方訓練流程 ID 0–999 保留 100 個 ID 驗證；測試仍為 ID 1000–1499。三組流程 ID 互斥，允許共用初始電路圖。
-\item set2：從官方 18 個訓練電路保留 4 個驗證（20\% 向上取整）；另外 9 個官方測試電路不變。三組電路互斥，屬 inductive 設定。
+\item set1：從官方訓練流程 ID 0–999 保留 100 個 ID 驗證；測試為 ID 1000–1499。三組流程 ID 互斥，允許共用初始電路圖。
+\item set2：從官方 18 個訓練電路保留 4 個驗證（20\% 向上取整）；另外 9 個電路用於測試。三組電路互斥，屬 inductive 設定。
 \item 先排序群組，再以 NumPy \file{RandomState(2026)} 的 permutation 取前面指定數量。實際群組、筆數與來源 SHA-256 見 \file{docs/protocol_manifest.json}。
 \end{tight}
 
@@ -88,7 +87,7 @@ GAT & 4 個 attention heads 平均，輸出仍為 64 維。\\
 
 \textbf{學生實作：}\file{models.py} 中的模型，以及 \file{train.py} 的 \file{train_epoch()}、\file{evaluate()}。依 docstring 的輸入、輸出與兩段式 API 實作；\file{NodeEncoder} 已完成作範例。資料管線與評估協議不得改動。
 
-先完成共同基線；延伸實驗可以修改架構與特徵，但須保留呼叫介面、另存結果並說明改動。這些模型是課程設計，不是官方 NetV1／NetV2／NetV3 的精確重現。
+先完成共同基線；延伸實驗可以修改架構與特徵，但須保留呼叫介面、另存結果並說明改動。
 
 \newpage
 \sectionhead{五、訓練、評估與實驗比較}
@@ -96,17 +95,15 @@ GAT & 4 個 attention heads 平均，輸出仍為 64 維。\\
 
 以 2048 筆為 minibatch，將各 batch 的 MSE 乘上「該 batch 筆數／全部訓練筆數」後加總，最後做一次 backward 與 Adam step。\textbf{無圖 MLP 也採同樣規則}。不可 detach 圖表示；管線會檢查更新次數。
 
-預設 Adam 學習率 0.001、weight decay 0.00001、80 epochs；每 2 epochs 驗證，patience 為 20 epochs。只依驗證分數保留最佳權重，恢復後才計算測試分數。使用種子 1、2、3，切分種子仍固定為 2026。
+預設 Adam 學習率 0.001、weight decay 0.00001、80 epochs；每 2 epochs 驗證，patience 為 20 epochs。只依驗證分數保留最佳權重，恢復後才計算測試分數。使用種子 1、2、3，切分種子固定為 2026。
 
 \begin{tight}
 \item 主指標為\textbf{測試集合}上的正規化 MSE，另回報 MAE、R 平方、每電路誤差與三個種子中最差的 MSE。平均值與樣本標準差皆須回報。
-\item 零分數參考：恆預測 0，相當於使用該電路完整答案的平均值；它是歷史協議的參考，不是新電路可部署基線。必須加入無圖 MLP 比較。
+\item 零分數參考：恆預測 0，相當於使用該電路完整答案的平均值；這項參考需要該電路的答案統計，不能直接用於全新電路。必須加入無圖 MLP 比較。
 \item 跨模型使用相同切分、共同排程與可比較的超參數搜尋預算，先依驗證結果選模型，再做最終測試。
 \end{tight}
 
-\textbf{歷史參考：}官方 README 的 Case-I 最佳 MSE 為 NetV3 的 0.579 ± 0.02，Case-II 為 NetV2 的 1.236 ± 0.15。這些是既有執行結果；驗證方式、資料涵蓋、模型與排程可能不同，不能直接認定公平超越論文。
-
-\textbf{評分著重實作正確、比較公平、分析有據與可重現，不要求勝過歷史數字。}新版協議與 v1.0.0 不同，不能混合兩版成績。
+\textbf{評分著重實作正確、比較公平、分析有據與可重現。}
 
 \newpage
 \sectionhead{六、操作、輸出與選做延伸}
@@ -126,8 +123,8 @@ Python 至少 3.10，安裝 \file{requirements.txt}。正式共同基線使用 C
 \textbf{選做方向：}
 \begin{tight}
 \item 電路統計＋流程 MLP：初始節點數、邊數、類型比例或度數統計，加上流程表示，分辨電路統計與連線結構的價值。轉換只用訓練資料擬合。
-\item 可部署目標：例如最終／初始節點數比例。另定協議與結果目錄，不與歷史正規化 MSE 直接比較。
-\item V3 是\textbf{未見電路—流程配對}；電路與流程個別可在訓練出現，不是兩者都全新。須自行保存切分及驗證規則；目前 CLI 與批次腳本只支援 set1／set2。
+\item 可部署目標：例如最終／初始節點數比例。另定協議與結果目錄，不同目標的 MSE 不直接比較。
+\item V3 是\textbf{未見電路—流程配對}；電路與流程個別可在訓練出現，不是兩者都全新。須自行保存切分及驗證規則；提供的 CLI 與批次腳本支援 set1／set2。
 \end{tight}
 
 \newpage
@@ -172,10 +169,10 @@ Python 至少 3.10，安裝 \file{requirements.txt}。正式共同基線使用 C
 經查證直接使用工具產生報告或簡報、或抄襲他人成果而未標示來源，該組專題總分以 0 分計，不適用上述配分。違規認定以具體證據及學生說明為依據，不以簡報風格或 AI 偵測工具結果單獨判定。
 
 \sectionhead{九、資料來源與參考資源}
-OpenABC-D 為 29 個開源設計、1500 條流程、每條 20 步的資料集；本專題僅附基準切分涉及的 27 張初始圖、流程與答案統計。資料授權依 Zenodo 紀錄，來源與骨架範圍見 \file{CREDITS.md}；沒有附上游程式碼目錄或論文 PDF。
+OpenABC-D 為 29 個開源設計、1500 條流程、每條 20 步的資料集；本專題僅附基準切分涉及的 27 張初始圖、流程與答案統計。資料授權依 Zenodo 紀錄，來源與骨架範圍見 \file{CREDITS.md}。
 \begin{tight}
 \item OpenABC-D 論文：\url{https://arxiv.org/abs/2110.11292}
-\item 官方程式與歷史結果：\url{https://github.com/NYU-MLDA/OpenABC}
+\item 官方程式碼：\url{https://github.com/NYU-MLDA/OpenABC}
 \item 資料集 DOI：\url{https://doi.org/10.5281/zenodo.6399454}
 \item ABC-RL 後續研究：\url{https://arxiv.org/abs/2401.12205}
 \end{tight}
