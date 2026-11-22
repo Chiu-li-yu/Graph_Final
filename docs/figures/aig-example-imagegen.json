@@ -2,10 +2,10 @@
   "generator": "image_gen (built-in tool)",
   "asset": "aig-example-imagegen.png",
   "prompt": "aig-example-imagegen-prompt.md",
-  "image_sha256": "d4d0120547fe8f4d8978fc8b20bcfac1359409dfe19fdc5fab4178efc9a54b0b",
-  "width_px": 1983,
-  "height_px": 793,
-  "display_width_cm": 14,
+  "image_sha256": "f93b6ec7fc221a18462b3c5a21bb3b7a27fec6cb97c2f5f649305ad0184f16bf",
+  "width_px": 2172,
+  "height_px": 724,
+  "display_width_cm": 16,
   "visual_review": {
     "inputs": [
       "a",
@@ -30,13 +30,33 @@
     ],
     "diagram_matches_caption": true,
     "smallest_labels": [
-      "b (branch)",
-      "NOT b"
+      "AND",
+      "Chinese zone headers"
     ],
-    "approximate_smallest_label_ink_height_px": 80,
-    "approximate_smallest_label_ink_height_at_display_pt": 16.01,
-    "method": "Visual inspection of original PNG and final PDF; raster text is not covered by extractable-font audit."
+    "approximate_smallest_label_ink_height_px": 70,
+    "approximate_smallest_label_ink_height_at_display_pt": 14.62,
+    "method": "Visual inspection of original PNG and final PDF; raster text is not covered by extractable-font audit.",
+    "zone_headers": [
+      "外部訊號",
+      "輸入端",
+      "內部頂點",
+      "輸出端",
+      "運算結果"
+    ],
+    "interior_nodes": [
+      "upper AND",
+      "lower AND"
+    ],
+    "boundary_terminals": [
+      "a",
+      "b",
+      "c",
+      "y",
+      "z"
+    ],
+    "external_arrow_count": 5,
+    "external_graph_vertices": []
   },
-  "reference_image": "aig-example-imagegen-base.png",
-  "reference_image_sha256": "8a4c5818e0ce1449d5351e34a3543df8ae8c43db81497aaa1c9e9b1663b1e44d"
+  "reference_image": "aig-example-imagegen-boundary-reference.png",
+  "reference_image_sha256": "c3167ed74119d10776e145a70d5a8198db663299e6a9e8eb6d398263bc7170a5"
 }

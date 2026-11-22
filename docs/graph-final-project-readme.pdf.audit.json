@@ -14,18 +14,18 @@
   ],
   "issues": [],
   "limitations": "Font audit covers extractable text. Inspect image formulas, clipping and overlaps visually.",
-  "version": "v1.1.7",
+  "version": "v1.1.8",
   "source": "graph-final-project-readme.tex",
   "audit_engine": "course-creator/scripts/export_pdf.py:audit_pdf",
   "expected_pages": 7,
-  "source_sha256": "556a7c2f7f09f7b5c9f3dd3ddc61e5595076ed77787a1deb3e12d5dd361e20d5",
-  "config_sha256": "f30a70f2ae35777c7a1d2a6bb801559a19243c5a2c444e677b7fccdcd7e8cbbc",
-  "pdf_sha256": "7f321d103d6d86728da148e4df7c9751815530e3d71f0eb7de254f9799ad4f64",
+  "source_sha256": "faa3a0b8e2c8a3e28839618cc4b20e5156b3381f95b0e1cd753e69d5ce946080",
+  "config_sha256": "305cb29d7eff7fe7a632526fad7f29ffb522bb16c282b7d99edf35d097e6b8c1",
+  "pdf_sha256": "6b7c5d89c98396c6644f9be13c0b2a9ce1063bb9bdfe6fdc5101c41fea4f0e17",
   "assets_sha256": {
-    "figures/aig-example-imagegen.png": "d4d0120547fe8f4d8978fc8b20bcfac1359409dfe19fdc5fab4178efc9a54b0b",
-    "figures/aig-example-imagegen-prompt.md": "51ef1f31c48ca74fcde2241f335c4f3fa1fa541945fb5b68209fc9145d11d9f7",
-    "figures/aig-example-imagegen.json": "e53651f8b428a4d5bec3d83cdf6eb08be62dd3bd21c139fab2600af06ca92ad0",
-    "figures/aig-example-imagegen-base.png": "8a4c5818e0ce1449d5351e34a3543df8ae8c43db81497aaa1c9e9b1663b1e44d"
+    "figures/aig-example-imagegen.png": "f93b6ec7fc221a18462b3c5a21bb3b7a27fec6cb97c2f5f649305ad0184f16bf",
+    "figures/aig-example-imagegen-prompt.md": "42120b6b1857cbc5364410d927c5103f36c19c28e6b2aa4931aa3c2c07fd5c19",
+    "figures/aig-example-imagegen.json": "ab7df95d04b245784c988290f9ba15446ff64afd4d9dc95e1ff8b231850512b5",
+    "figures/aig-example-imagegen-boundary-reference.png": "c3167ed74119d10776e145a70d5a8198db663299e6a9e8eb6d398263bc7170a5"
   },
   "raster_asset_review": {
     "inputs": [
@@ -51,11 +51,31 @@
     ],
     "diagram_matches_caption": true,
     "smallest_labels": [
-      "b (branch)",
-      "NOT b"
+      "AND",
+      "Chinese zone headers"
     ],
-    "approximate_smallest_label_ink_height_px": 80,
-    "approximate_smallest_label_ink_height_at_display_pt": 16.01,
-    "method": "Visual inspection of original PNG and final PDF; raster text is not covered by extractable-font audit."
+    "approximate_smallest_label_ink_height_px": 70,
+    "approximate_smallest_label_ink_height_at_display_pt": 14.62,
+    "method": "Visual inspection of original PNG and final PDF; raster text is not covered by extractable-font audit.",
+    "zone_headers": [
+      "外部訊號",
+      "輸入端",
+      "內部頂點",
+      "輸出端",
+      "運算結果"
+    ],
+    "interior_nodes": [
+      "upper AND",
+      "lower AND"
+    ],
+    "boundary_terminals": [
+      "a",
+      "b",
+      "c",
+      "y",
+      "z"
+    ],
+    "external_arrow_count": 5,
+    "external_graph_vertices": []
   }
 }
