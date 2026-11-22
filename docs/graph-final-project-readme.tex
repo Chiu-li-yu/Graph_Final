@@ -31,16 +31,15 @@
 \textbf{3–4 人一組，佔學期總分 40\%。}完成程式實作、書面報告與課堂展示，專題總分 100 分。
 
 \sectionhead{一、問題、輸入與預測目標}
-同一個電路經不同的邏輯合成流程，可得到節點數不同的 AIG。能否根據初始 AIG 與流程，預測最終節點數，減少實際執行合成的成本？
+邏輯合成是把電路的功能描述轉為邏輯閘與訊號路徑的過程。\textbf{本專題的合成流程，是對已提供的初始 AIG 依序執行 20 個結構調整操作，嘗試減少節點數。}調整前後，相同輸入必須得到相同輸出。
 \begin{tight}
-\item \textbf{電路由邏輯閘與訊號連線構成；AIG 是它的圖表示。}AIG（And-Inverter Graph）的內部頂點各表示一個雙輸入 AND 閘，連線可帶反相屬性；整張圖為有向非循環圖。\par
+\item \textbf{電路由邏輯閘與傳送訊號的路徑構成；AIG 是它的圖表示。}AIG（And-Inverter Graph）的內部頂點各表示一個雙輸入 AND 閘。\textbf{連線是訊號傳送的路徑，在圖中以有向邊（箭頭線）表示}；箭頭由訊號來源指向接收端。邊可指定使用原值或反相值，整張圖為有向非循環圖。\par
 {\centering\includegraphics[width=16cm]{figures/aig-example-imagegen.png}\par}
-框內的兩個 AND 閘是\textbf{內部頂點}；框線旁的 a、b、c 是輸入端，y、z 是輸出端，這些\textbf{端點也屬於同一張 AIG}。框外箭頭表示外部訊號進入及運算結果送出。\par
+兩個 AND 是\textbf{內部頂點}；a、b、c 是輸入端，y、z 是輸出端，\textbf{端點也是這張 AIG 的頂點}。框外箭頭表示訊號進入或送出。\par
 上方 AND 接收 a 與 NOT b；下方 AND 接收 b 與 c。\par
 \textbf{反相是將 0、1 互換，不是訊號往回流。}反相屬性屬於各條連線：上方虛線傳送 NOT b，下方實線傳送 b 的原值，兩者都由 b 流向 AND 閘。每個 AND 閘的兩個輸入都為 1 時才輸出 1。
 \item 初始圖是電路在執行合成流程之前的 AIG 表示。對同一個電路，1500 條候選流程都從相同的初始圖各自執行，各有一個最終節點數作為答案。
 \item 模型每筆輸入是\textbf{一個電路的完整初始 AIG 圖}，以及一條由 20 個操作代碼（0–6）組成的流程。模型輸出是\textbf{最終節點數的每電路正規化分數}。
-\item 圖論關聯包括有向非循環圖、度數、圖改寫與圖層級表示；比較 GCN、GraphSAGE、GAT 與只看流程的 MLP。
 \end{tight}
 \newpage
 \sectionhead{二、正規化的假設與限制}
@@ -93,6 +92,8 @@ GAT & 4 個 attention heads 平均，輸出仍為 64 維。\\
 \textbf{學生實作：}\file{models.py} 中的模型，以及 \file{train.py} 的 \file{train_epoch()}、\file{evaluate()}。依 docstring 的輸入、輸出與兩段式 API 實作；\file{NodeEncoder} 已完成作範例。資料管線與評估協議不得改動。
 
 先完成共同基線；延伸實驗可以修改架構與特徵，但須保留呼叫介面、另存結果並說明改動。
+
+圖論關聯包括有向非循環圖、度數、圖改寫與圖層級表示；比較 GCN、GraphSAGE、GAT 與只看流程的 MLP。
 
 \newpage
 \sectionhead{五、訓練、評估與實驗比較}
