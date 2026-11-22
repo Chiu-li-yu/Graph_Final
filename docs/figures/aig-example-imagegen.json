@@ -2,7 +2,7 @@
   "generator": "image_gen (built-in tool)",
   "asset": "aig-example-imagegen.png",
   "prompt": "aig-example-imagegen-prompt.md",
-  "image_sha256": "8a4c5818e0ce1449d5351e34a3543df8ae8c43db81497aaa1c9e9b1663b1e44d",
+  "image_sha256": "d4d0120547fe8f4d8978fc8b20bcfac1359409dfe19fdc5fab4178efc9a54b0b",
   "width_px": 1983,
   "height_px": 793,
   "display_width_cm": 14,
@@ -22,19 +22,21 @@
     ],
     "connections": [
       "a -> upper AND (solid)",
-      "b -> upper AND (dashed, NOT)",
-      "b -> lower AND (solid)",
+      "b -> upper AND (dashed, label NOT b)",
+      "b -> lower AND (solid, label b)",
       "c -> lower AND (solid)",
       "upper AND -> y (solid)",
       "lower AND -> z (solid)"
     ],
     "diagram_matches_caption": true,
     "smallest_labels": [
-      "AND",
-      "NOT"
+      "b (branch)",
+      "NOT b"
     ],
-    "approximate_smallest_label_ink_height_px": 90,
-    "approximate_smallest_label_ink_height_at_display_pt": 18.01,
+    "approximate_smallest_label_ink_height_px": 80,
+    "approximate_smallest_label_ink_height_at_display_pt": 16.01,
     "method": "Visual inspection of original PNG and final PDF; raster text is not covered by extractable-font audit."
-  }
+  },
+  "reference_image": "aig-example-imagegen-base.png",
+  "reference_image_sha256": "8a4c5818e0ce1449d5351e34a3543df8ae8c43db81497aaa1c9e9b1663b1e44d"
 }

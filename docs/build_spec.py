@@ -36,6 +36,11 @@ def main():
     asset_paths = ['figures/aig-example-imagegen.png', 'figures/aig-example-imagegen-prompt.md',
                    'figures/aig-example-imagegen.json']
     asset_review = json.loads((here/asset_paths[2]).read_text())
+    if asset_review.get('reference_image'):
+        reference = 'figures/' + asset_review['reference_image']
+        asset_paths.append(reference)
+        if asset_review['reference_image_sha256'] != hashlib.sha256((here/reference).read_bytes()).hexdigest():
+            raise RuntimeError('ImageGen reference changed; update its provenance')
     if asset_review['image_sha256'] != hashlib.sha256((here/asset_paths[0]).read_bytes()).hexdigest():
         raise RuntimeError('ImageGen asset changed; review the replacement before rebuilding')
     with tempfile.TemporaryDirectory(prefix='.build-spec-', dir=here) as directory:
