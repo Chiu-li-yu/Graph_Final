@@ -17,6 +17,8 @@ def test_pdf_sources_audit_and_administrative_dates():
     for key, path in [('source_sha256', docs/(stem+'.tex')), ('config_sha256', docs/'summary.json'),
                       ('pdf_sha256', docs/(stem+'.pdf'))]:
         assert report[key] == hashlib.sha256(path.read_bytes()).hexdigest()
+    for relative, digest in report.get('assets_sha256', {}).items():
+        assert digest == hashlib.sha256((docs/relative).read_bytes()).hexdigest()
     assert not report['issues'] and report['minimum_text_pt'] >= 14
     doc = pymupdf.open(docs/(stem+'.pdf'))
     assert len(doc) == config['expected_pages'] == 7

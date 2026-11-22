@@ -4,6 +4,7 @@
   "fonts": [
     "Arial-BoldMT",
     "ArialMT",
+    "DejaVuSans-Oblique",
     "Menlo-Regular",
     "MicrosoftJhengHeiBold",
     "MicrosoftJhengHeiRegular"
@@ -14,11 +15,15 @@
   ],
   "issues": [],
   "limitations": "Font audit covers extractable text. Inspect image formulas, clipping and overlaps visually.",
-  "version": "v1.1.2",
+  "version": "v1.1.3",
   "source": "graph-final-project-readme.tex",
   "audit_engine": "course-creator/scripts/export_pdf.py:audit_pdf",
   "expected_pages": 7,
-  "source_sha256": "79e3548fff282c7f125c7f19d4df0022378df47321ae1d777c2aa522a844cba6",
-  "config_sha256": "3208e8ba87acca532d20638c939806359e5fb4550fa96e4e4d385a144b530010",
-  "pdf_sha256": "75c25ea99c4bbbb0fe094d41e1134060166cac684a82cb1dbf1876a00f0f1886"
+  "source_sha256": "f2b8c084edfc9877edb9fdd5cd4318f7b11de7bce26aab773a38bae1a77b4600",
+  "config_sha256": "5b33fbf89e27d0e66521655fc3d19431b616d124839492bbedbe8d480f09ff67",
+  "pdf_sha256": "40901c2c2a9cd1415481ef663626513bbfb04636ce64b5b7a0b7af5454199e50",
+  "assets_sha256": {
+    "figures/aig-example.gr.json": "e20d26cb899e7734e68296067c95e16ba8441da2f4a0fb6341b3be8cdabb99f2",
+    "figures/aig-example.pdf": "d080b5c1c03ee2c260e45257225b2ce03bf70816fd8d4e9f11567a5168c35609"
+  }
 }

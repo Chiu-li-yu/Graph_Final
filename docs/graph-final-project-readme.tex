@@ -1,6 +1,6 @@
 \documentclass[14pt]{extarticle}
 \usepackage[a4paper,top=1.6cm,bottom=1.8cm,left=1.8cm,right=1.8cm]{geometry}
-\usepackage{array,tabularx,booktabs}
+\usepackage{array,tabularx,booktabs,graphicx}
 \usepackage[table]{xcolor}
 \usepackage{enumitem,xeCJK,fancyhdr}
 \setmainfont{Arial}
@@ -33,7 +33,9 @@
 \sectionhead{一、問題、輸入與預測目標}
 同一個電路使用不同的邏輯合成流程，可能得到不同節點數的電路。能否根據初始電路圖與流程，預測合成品質，減少實際執行合成的成本？
 \begin{tight}
-\item AIG（And-Inverter Graph）以兩個輸入的 AND 閘及帶反相屬性的連線表示邏輯電路，屬有向非循環圖。初始圖在不同流程間共用。
+\item AIG（And-Inverter Graph）以兩個輸入的 AND 閘及帶反相屬性的連線表示邏輯電路，屬有向非循環圖。初始圖在不同流程間共用。\par
+{\centering\includegraphics[width=9.1cm]{figures/aig-example.pdf}\par}
+a、b 是輸入，y 是輸出；虛線 NOT 將 b 的 0、1 互換。AND 閘的兩個輸入都為 1 時，輸出才為 1。
 \item 輸入是一張初始 AIG，以及 20 個操作代碼（0–6）組成的流程。模型輸出是\textbf{最終節點數的每電路正規化分數}。
 \item 圖論關聯包括有向非循環圖、度數、圖改寫與圖層級表示；比較 GCN、GraphSAGE、GAT 與只看流程的 MLP。
 \end{tight}
