@@ -33,18 +33,19 @@
 \sectionhead{一、問題、輸入與預測目標}
 同一個電路使用不同的邏輯合成流程，可能得到不同節點數的電路。能否根據初始電路圖與流程，預測合成品質，減少實際執行合成的成本？
 \begin{tight}
-\item AIG（And-Inverter Graph）以兩個輸入的 AND 閘及帶反相屬性的連線表示邏輯電路，屬有向非循環圖。初始圖在不同流程間共用。\par
-{\centering\includegraphics[width=12cm]{figures/aig-example-imagegen.png}\par}
-a、b 是輸入，y 是輸出；虛線 NOT 將 b 的 0、1 互換。AND 閘的兩個輸入都為 1 時，輸出才為 1。
-\item 輸入是一張初始 AIG，以及 20 個操作代碼（0–6）組成的流程。模型輸出是\textbf{最終節點數的每電路正規化分數}。
+\item AIG（And-Inverter Graph）是表示整個電路的一張有向非循環圖。每個內部頂點是一個雙輸入 AND 閘，邊表示訊號，可帶反相屬性；整張圖可有多個電路輸入與輸出。\par
+{\centering\includegraphics[width=14cm]{figures/aig-example-imagegen.png}\par}
+a、b、c 是電路輸入，y、z 是輸出；兩個 AND 閘共用輸入 b。虛線 NOT 將 b 的 0、1 互換。每個 AND 閘的兩個輸入都為 1 時才輸出 1。
+\item 初始圖是尚未執行合成流程的電路。對同一個電路，1500 條候選流程都從相同的初始圖各自執行，各有一個最終節點數作為答案。
+\item 模型每筆輸入是\textbf{一個電路的完整初始 AIG 圖}，以及一條由 20 個操作代碼（0–6）組成的流程。模型輸出是\textbf{最終節點數的每電路正規化分數}。
 \item 圖論關聯包括有向非循環圖、度數、圖改寫與圖層級表示；比較 GCN、GraphSAGE、GAT 與只看流程的 MLP。
 \end{tight}
+\newpage
 \sectionhead{二、正規化的假設與限制}
 每筆節點數先減去該電路\textbf{全部 1500 筆流程答案}的平均值，再除以其母體標準差（若為 0 則除以 1）。這項轉換使用驗證與測試答案的分布資訊；統計值不作模型輸入。
 
 全新電路通常沒有這些答案統計，因此本任務不是可直接部署的原始節點數預測。把分數還原成節點數仍需要該電路的平均值與標準差。除了這項明定的目標轉換，不得使用測試答案選模型。
 
-\newpage
 \sectionhead{三、固定切分與模型可見的資料}
 訓練與測試資料依提供的 train/test CSV 劃分；驗證資料從訓練資料按群組切出，不隨實驗種子改變。
 

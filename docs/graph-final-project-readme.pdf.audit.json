@@ -14,34 +14,47 @@
   ],
   "issues": [],
   "limitations": "Font audit covers extractable text. Inspect image formulas, clipping and overlaps visually.",
-  "version": "v1.1.4",
+  "version": "v1.1.5",
   "source": "graph-final-project-readme.tex",
   "audit_engine": "course-creator/scripts/export_pdf.py:audit_pdf",
   "expected_pages": 7,
-  "source_sha256": "53d91286f0f65b1fabcdec2cbd4a8d34c3f970d5f50fbfad347040dd0e6deb8f",
-  "config_sha256": "72d3498a63d8ba61ed4da8e258d8e2019e887eb100cddc1b5690a927242f7b5f",
-  "pdf_sha256": "174c2f440593c90492b634649302fe68c223937ca372dcd25b85cabe7207a5a5",
+  "source_sha256": "521f127150aaa243af183f3dfbe7baa5029aa5ca33f2ca7176999e5dd8ba8881",
+  "config_sha256": "2caf638cbc5a5589f9d8044284f262c92015c6410a963398e3f967b34d1e85e6",
+  "pdf_sha256": "d9ba67d962352fd516d3510bda81a8acc9a81517db5b08a1fc5f0025169acadf",
   "assets_sha256": {
-    "figures/aig-example-imagegen.png": "d774eb8343b4e03e6d2e6949bfa889812918d58a5014fbea53cebf4e5363144e",
-    "figures/aig-example-imagegen-prompt.md": "93d6ac9e5b445bd9000697d4f167ac195e26294eb93fdbe06fe0a4f9abbd7fd6",
-    "figures/aig-example-imagegen.json": "37b53bb72b9c73274ac2a68710f8dacb2ca01f5926e8a3acf0b4ee60b248cb59"
+    "figures/aig-example-imagegen.png": "8a4c5818e0ce1449d5351e34a3543df8ae8c43db81497aaa1c9e9b1663b1e44d",
+    "figures/aig-example-imagegen-prompt.md": "e537f61429e26275aa55d257245e7ed77a48599962c1a6f0423860a31d66ab70",
+    "figures/aig-example-imagegen.json": "e9d47668daf43b98fb08105256e6ffcfd7d49b84afd07fd32354a5baa37d8ed0"
   },
   "raster_asset_review": {
     "inputs": [
       "a",
-      "b"
+      "b",
+      "c"
     ],
-    "gate": "AND",
-    "output": "y",
+    "gates": [
+      "upper AND",
+      "lower AND"
+    ],
+    "outputs": [
+      "y",
+      "z"
+    ],
     "connections": [
-      "a -> AND (solid)",
-      "b -> AND (dashed, NOT)",
-      "AND -> y (solid)"
+      "a -> upper AND (solid)",
+      "b -> upper AND (dashed, NOT)",
+      "b -> lower AND (solid)",
+      "c -> lower AND (solid)",
+      "upper AND -> y (solid)",
+      "lower AND -> z (solid)"
     ],
     "diagram_matches_caption": true,
-    "smallest_label": "NOT",
-    "approximate_smallest_label_ink_height_px": 100,
-    "approximate_smallest_label_ink_height_at_display_pt": 17.15,
+    "smallest_labels": [
+      "AND",
+      "NOT"
+    ],
+    "approximate_smallest_label_ink_height_px": 90,
+    "approximate_smallest_label_ink_height_at_display_pt": 18.01,
     "method": "Visual inspection of original PNG and final PDF; raster text is not covered by extractable-font audit."
   }
 }
