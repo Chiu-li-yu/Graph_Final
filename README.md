@@ -55,13 +55,3 @@ python dataset_tools/example.py --split set1
 **程式 20 分、專案展示網頁 20 分、展示與問答 60 分**；專題佔學期 40%。網頁內容與 AI 使用揭露規定見說明書。
 
 教師將於評分完成後，邀請至多 3 組進一步深化研究、撰寫論文，並投稿至國際會議。
-
-## 文件維護
-
-```bash
-python -m pip install -r requirements-dev.txt
-python -m pytest -q
-python docs/build_spec.py
-```
-
-說明書由 XeLaTeX 來源重建，需指定字型與 course creator 的 PDF 字型檢查工具。檢查報告為 `docs/graph-final-project-readme.pdf.audit.json`。

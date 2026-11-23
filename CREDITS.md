@@ -16,8 +16,6 @@ OpenABC-D — Chowdhury, Tan, Karri, Garg. “OpenABC-D: A Large-Scale Dataset F
 
 `dataset_tools/` 由課程提供，包含資料讀取、固定切分、選擇性下載、圖資料整理、完整性檢查及 MSE 範例。模型與研究程式由學生自行設計；使用第三方程式、模型或資料時須標示來源與授權。
 
-圖資料來源與逐邊反相資訊的核對紀錄見 `docs/verification/edge-data.json`。
-
 後續研究參考：ABC-RL，https://arxiv.org/abs/2401.12205 。
 
 ## 官方資料擴充
