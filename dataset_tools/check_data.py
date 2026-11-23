@@ -1,4 +1,4 @@
-"""Validate supplied tensors/splits without implementing any student TODO."""
+"""Validate supplied tensors/splits without training a model."""
 import argparse
 import hashlib
 import json
@@ -6,8 +6,13 @@ from pathlib import Path
 
 import torch
 
-from prepare_data import CACHE_FILE, load_design_graphs
-from train import build_split, load_recipe_table, load_synthesis_statistics
+if __package__:
+    from .prepare_data import CACHE_FILE, load_design_graphs, validate_edge_types
+    from .data import build_split, load_recipe_table, load_synthesis_statistics, validate_split_tables
+else:
+    from prepare_data import CACHE_FILE, load_design_graphs, validate_edge_types
+    from data import build_split, load_recipe_table, load_synthesis_statistics, validate_split_tables
+
 
 
 def inspect_data():
@@ -24,14 +29,18 @@ def inspect_data():
             raise ValueError(f'{name}: invalid categorical input')
         if edges.ndim != 2 or edges.size(0) != 2 or (edges.numel() and (edges.min() < 0 or edges.max() >= node.numel())):
             raise ValueError(f'{name}: invalid edge indices')
+        validate_edge_types(graph)
     manifests = {}
     for split in ('set1', 'set2'):
         data = build_split(split, stats)
         if set(data.designs) != set(graphs):
             raise ValueError(f'{split}: graph cache differs from required designs')
+        validate_split_tables(data, stats)
         manifests[split] = data.manifest
     return {
         'graph_count': len(graphs),
+        'total_edges': sum(g['edge_type'].numel() for g in graphs.values()),
+        'inverted_edges': sum(int(g['edge_type'].sum()) for g in graphs.values()),
         'total_nodes': sum(g['node_type'].numel() for g in graphs.values()),
         'largest_graph_nodes': max(g['node_type'].numel() for g in graphs.values()),
         'graph_cache_sha256': hashlib.sha256(CACHE_FILE.read_bytes()).hexdigest(),

@@ -8,12 +8,12 @@ graphs can be extracted once and reused for all 1500 x 27 samples.
 Running this script:
 
 1. unzips every ``*_syn0_step0.pt.zip`` in memory,
-2. extracts ``node_type``, ``num_inverted_predecessors``, ``edge_index`` and
+2. extracts ``node_type``, ``num_inverted_predecessors``, ``edge_index``, ``edge_type`` and
    ``desName`` while checking dataset integrity (node counts, edge indices,
    recipe vectors),
 3. writes ``openabc_data/design_graphs.pt``.
 
-``load_design_graphs`` is the shared loader used by :mod:`train` so the
+``load_design_graphs`` is the shared loader used by student research code so the
 extraction logic exists in exactly one place.
 """
 
@@ -45,6 +45,23 @@ SYNTH_ID2VEC_FILE = OPENABC_DIR / "synthID2Vec.pickle"
 GRAPH_PATTERN = re.compile(r"^(?P<design>.+)_syn(?P<syn_id>\d+)_step0\.pt\.zip$")
 
 GraphDict = Dict[str, Dict[str, torch.Tensor]]
+
+
+def validate_edge_types(graph: Dict[str, torch.Tensor]) -> None:
+    """Official edges point from receiving gate to its signal source.
+
+    edge_type[i] describes edge_index[:, i]: 0=original, 1=inverted.
+    Summing flags at receiving gates must reproduce ninv exactly.
+    """
+    edges, flags, ninv = (graph[k] for k in ("edge_index", "edge_type", "ninv"))
+    if flags.dtype != torch.long or flags.shape != (edges.size(1),):
+        raise ValueError("edge_type must be int64 with one value per edge")
+    if not bool(((flags == 0) | (flags == 1)).all()):
+        raise ValueError("edge_type must contain only 0 or 1")
+    counts = torch.zeros_like(ninv)
+    counts.index_add_(0, edges[0], flags)
+    if not torch.equal(counts, ninv):
+        raise ValueError("edge_type does not reproduce inverted predecessor counts")
 
 
 def find_graph_zips() -> Dict[str, Path]:
@@ -113,6 +130,7 @@ def extract_design_graphs(verify: bool = True) -> GraphDict:
         node_type = attrs["node_type"].to(torch.long).contiguous()
         ninv = attrs["num_inverted_predecessors"].to(torch.long).contiguous()
         edge_index = attrs["edge_index"].to(torch.long).contiguous()
+        edge_type = attrs["edge_type"].to(torch.long).contiguous()
 
         problems: list[str] = []
         if verify:
@@ -155,7 +173,10 @@ def extract_design_graphs(verify: bool = True) -> GraphDict:
             "node_type": node_type,
             "ninv": ninv,
             "edge_index": edge_index,
+            "edge_type": edge_type,
         }
+
+        validate_edge_types(graphs[design])
 
     if failures:
         raise RuntimeError("integrity check failed:\n  " + "\n  ".join(failures))
@@ -163,14 +184,14 @@ def extract_design_graphs(verify: bool = True) -> GraphDict:
 
 
 def load_design_graphs(force: bool = False) -> GraphDict:
-    """Return ``{design: {'node_type', 'ninv', 'edge_index'}}``.
+    """Return ``{design: {'node_type', 'ninv', 'edge_index', 'edge_type'}}``.
 
-    Regenerates ``openabc_data/design_graphs.pt`` when it is missing (or when
-    ``force`` is set), so :mod:`train` needs no separate preparation step.
+    Regenerates ``openabc_data/design_graphs.pt`` when it is missing, lacks edge_type (or when
+    ``force`` is set), so student research code needs no separate preparation step.
     """
     if CACHE_FILE.exists() and not force:
         cached = torch.load(CACHE_FILE, weights_only=False)
-        if isinstance(cached, dict) and cached:
+        if isinstance(cached, dict) and cached and all("edge_type" in g for g in cached.values()):
             return cached
     graphs = extract_design_graphs(verify=True)
     torch.save(graphs, CACHE_FILE)

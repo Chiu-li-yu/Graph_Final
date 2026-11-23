@@ -1,0 +1,4 @@
+-r requirements.txt
+# Optional: retrieve and unpack original PyG data objects.
+remotezip>=0.12
+torch_geometric>=2.6

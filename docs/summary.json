@@ -1,9 +1,9 @@
 {
   "document": "graph-final-project-readme",
   "version": "v1.1.10",
-  "date": "2026-11-22",
+  "date": "2026-11-23",
   "format": "A4 project specification (XeLaTeX, not a slide deck)",
-  "expected_pages": 7,
+  "expected_pages": 4,
   "visual_style": {
     "font_roles": {
       "display": "Microsoft JhengHei",
@@ -19,5 +19,23 @@
       "MicrosoftJhengHei"
     ],
     "timeout_seconds": 180
-  }
+  },
+  "page_outline": [
+    {
+      "id": "goals",
+      "title": "專題目標與研究要求"
+    },
+    {
+      "id": "paper-dataset",
+      "title": "原始論文與資料集提供什麼"
+    },
+    {
+      "id": "submission",
+      "title": "繳交與展示"
+    },
+    {
+      "id": "grading",
+      "title": "評分"
+    }
+  ]
 }

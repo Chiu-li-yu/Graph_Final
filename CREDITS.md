@@ -2,39 +2,24 @@
 
 ## 資料集
 
-- **OpenABC-D** — Chowdhury, Tan, Karri, Garg. "OpenABC-D: A Large-Scale Dataset
-  For Machine Learning Guided Integrated Circuit Synthesis." arXiv:2110.11292, 2021.
-  - 論文：<https://arxiv.org/abs/2110.11292>
-  - 資料：Zenodo, DOI `10.5281/zenodo.6399454`（授權依該紀錄標示）
-  - 官方程式碼：<https://github.com/NYU-MLDA/OpenABC>
-- 本打包僅重新散布任務所需子集（27 個電路的初始 AIG、標籤統計、官方切分 CSV），
-  內容未經修改；`openabc_data/root/OPENABC2_DATASET/` 下的檔案與官方釋出一致。
+OpenABC-D — Chowdhury, Tan, Karri, Garg. “OpenABC-D: A Large-Scale Dataset For Machine Learning Guided Integrated Circuit Synthesis.” 2021.
 
-## 程式碼
+- 論文：https://arxiv.org/abs/2110.11292
+- 資料：Zenodo DOI `10.5281/zenodo.6399454`，授權依該紀錄標示。
+- 官方程式碼：https://github.com/NYU-MLDA/OpenABC
 
-- `openabc_gnn/` 作業骨架由課程提供：資料選擇性下載（`download_data.py`）、
-  圖快取與完整性檢查（`prepare_data.py`）、資料切分與 per-design 正規化、
-  評估指標與彙總（`summarize.py`）、掃描腳本（`run_all.sh`）。
-- `models.py` 的模型與 `train.py` 的 `train_epoch()` / `evaluate()` 為學生實作標的；
-  實作時可使用 PyTorch Geometric 等公開框架，引用第三方資源須標示來源。
-- 資料格式與官方 train/test CSV 依 OpenABC-D 釋出；驗證群組由課程定義。
-  官方上游原始碼（github.com/NYU-MLDA/OpenABC）
-  未包含於本打包，僅供參考。
+本專題提供 27 個電路的初始 AIG、1500 組操作序列、標籤統計與切分資料。`openabc_data/root/OPENABC2_DATASET/` 保留官方檔案；`design_graphs.pt` 整理頂點屬性、連線與逐邊反相資訊。`splits/` 為課程固定切分的 CSV，驗證群組由課程定義。
 
-## 後續工作參考
+圖邊保留官方的「接收端指向來源端」方向。每電路正規化使用該電路全部 1500 筆實際答案的平均值與母體標準差，延續資料集的目標換算。
 
-- ABC-RL：<https://arxiv.org/abs/2401.12205>
+## 資料工具與教材
 
-## 課程修訂協議與表示限制（v1.1.0）
+`dataset_tools/` 由課程提供，包含資料讀取、固定切分、選擇性下載、圖資料整理、完整性檢查及 MSE 範例。模型與研究程式由學生自行設計；使用第三方程式、模型或資料時須標示來源與授權。
 
-- 官方 CSV 與標籤統計保留原檔；驗證群組是課程另定的固定切分，見
-  `docs/protocol_manifest.json`，不是官方提供的驗證檔。
-- `design_graphs.pt` 是從原始 PyG 物件抽取的簡化快取，只含 `node_type`、
-  `ninv`、`edge_index`；沒有逐邊反相旗標，不能描述成保留了完整邊屬性。
-- 共同模型與訓練排程屬課程設計，並非官方 NetV1／NetV2／NetV3 的精確重現。
-- 每電路全 1500 筆答案的正規化依歷史程式保留，使用保留答案的統計資訊；
-  分數不等同實際部署時可取得尺度的原始頂點數預測。
-- V3「未見電路—流程配對」之意義依論文 §4.1；電路與流程個別可能在訓練出現。
-  本版僅提供 set1／set2 的執行管線。
-- BatchNorm 的訓練與評估統計行為依
-  [PyTorch 文件](https://docs.pytorch.org/docs/stable/generated/torch.nn.BatchNorm1d.html)。
+圖資料來源與逐邊反相資訊的核對紀錄見 `docs/verification/edge-data.json`。
+
+後續研究參考：ABC-RL，https://arxiv.org/abs/2401.12205 。
+
+## 官方資料擴充
+
+允許學生由 OpenABC 原始儲存庫及其官方發布連結選用其他電路、初始／中間／最終圖、統計或紀錄。擴充資料另存，須記錄來源、版本、授權、樣本範圍、前處理與切分。隨附子集保留；資料工具只檢查此子集。

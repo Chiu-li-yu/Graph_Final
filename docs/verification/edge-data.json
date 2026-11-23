@@ -1,0 +1,148 @@
+{
+  "date": "2026-11-23",
+  "source": "OpenABC-D official initial graph archives",
+  "source_fields": [
+    "edge_index",
+    "edge_type"
+  ],
+  "edge_direction": "receiving node to signal source (official ordering preserved)",
+  "original_baseline_fields_unchanged": true,
+  "graph_cache_sha256": "b0d7ad39f2ec492311b206ba804dab1f6483ef1a43126828d0f07f907967d87a",
+  "graphs": {
+    "ac97_ctrl": {
+      "source_zip_sha256": "99884041f8a8b8e95e4d64c6b7dc63d0e0a6c7064b6a400da484098d47076741",
+      "edges": 25065,
+      "inverted_edges": 14326
+    },
+    "aes_secworks": {
+      "source_zip_sha256": "159cf073975a1e621da8305e9fd999c9e57d68b14ea6f179fd47faa23c2c20ad",
+      "edges": 84160,
+      "inverted_edges": 45391
+    },
+    "aes": {
+      "source_zip_sha256": "7fa840b2e4b8e2fbdc3ad4fda065b86d62ebf1bfa0aece1e6c60a9f49f3cc02b",
+      "edges": 58379,
+      "inverted_edges": 20494
+    },
+    "aes_xcrypt": {
+      "source_zip_sha256": "ebc59d35b4528a0d21e14011e30681393fff3422609dd2ee2130df99d1ff31e2",
+      "edges": 93485,
+      "inverted_edges": 36180
+    },
+    "bp_be": {
+      "source_zip_sha256": "debc142d3080ae2d596811b135a4493730080d71c3cdb805930e52b054d616d5",
+      "edges": 173441,
+      "inverted_edges": 109608
+    },
+    "des3_area": {
+      "source_zip_sha256": "2659ab5e65c2a3833848f814419c84dceb50db5eab51631afbda53888d3d6a5d",
+      "edges": 10006,
+      "inverted_edges": 4686
+    },
+    "dynamic_node": {
+      "source_zip_sha256": "f8a484af660c9dda40b8b3096b5f6925a632a699db05f6c9368a3735bd03fad5",
+      "edges": 38763,
+      "inverted_edges": 23377
+    },
+    "ethernet": {
+      "source_zip_sha256": "1ccf565a3b35a914dc9de48340af860a6a8fda37d90cee5b103be61c162bce1d",
+      "edges": 144750,
+      "inverted_edges": 86799
+    },
+    "fir": {
+      "source_zip_sha256": "3251313d91ce7b70dcff75be15ae68e24748d9a78058395a38f7bdbcec84ad8b",
+      "edges": 9467,
+      "inverted_edges": 5696
+    },
+    "fpu": {
+      "source_zip_sha256": "f137cd3fb8ca98cbb7c3ab12d5ffd4a3bfbbbd92caf301e67c90b56dd088b5cd",
+      "edges": 59655,
+      "inverted_edges": 37142
+    },
+    "i2c": {
+      "source_zip_sha256": "96eed610133336037db74e77eceb499435c4265509097e5b8fd87a9cc1787594",
+      "edges": 2466,
+      "inverted_edges": 1188
+    },
+    "iir": {
+      "source_zip_sha256": "43cb1cdad195fb668d9efdad8d2c42fb6f7f9b076e2d036f73d9f048939b87a6",
+      "edges": 14397,
+      "inverted_edges": 8596
+    },
+    "jpeg": {
+      "source_zip_sha256": "2a7244ff65b3274afcddb812e83ddcb01b435ff8ad40c2d215e32e4ca1ba5391",
+      "edges": 234331,
+      "inverted_edges": 146080
+    },
+    "mem_ctrl": {
+      "source_zip_sha256": "677672d3a324174a85581d59a0ccb8cb152b6ac81659696402b1e606b11cf2a1",
+      "edges": 37146,
+      "inverted_edges": 16307
+    },
+    "pci": {
+      "source_zip_sha256": "cd67e0f3bd0fc1a57f08d29f7a34e40e5b6a4a49ce8f45ce9dcfeac44d1fa4d9",
+      "edges": 42251,
+      "inverted_edges": 25719
+    },
+    "picosoc": {
+      "source_zip_sha256": "39965c34569ec413a2a151ca0b8807c9f462d8a37a3e097c0113c3735a64acca",
+      "edges": 176687,
+      "inverted_edges": 106737
+    },
+    "sasc": {
+      "source_zip_sha256": "266c5bfb22f3990463da6e3cf66c696f5d2558035923c51c2e2041850d066dae",
+      "edges": 1351,
+      "inverted_edges": 788
+    },
+    "sha256": {
+      "source_zip_sha256": "863e1c4b9cc7934526c72261fc151e13f8ae354d9e7f4e055f3a2ddf0141fdc8",
+      "edges": 32674,
+      "inverted_edges": 18459
+    },
+    "simple_spi": {
+      "source_zip_sha256": "470d5cefb7e9a8804ffee0be90f30a968dcdd0457c66f7df38df3c8ce318da34",
+      "edges": 1992,
+      "inverted_edges": 1084
+    },
+    "spi": {
+      "source_zip_sha256": "4946da678a559d30bf1c0371c55a3e859735ab27ae8e9bf6a1e71ccb2afe1898",
+      "edges": 8676,
+      "inverted_edges": 5524
+    },
+    "ss_pcm": {
+      "source_zip_sha256": "270a24a25e59123f1400124c217e76fe3adbceba048e3210e3cc68295d9957a9",
+      "edges": 896,
+      "inverted_edges": 462
+    },
+    "tinyRocket": {
+      "source_zip_sha256": "15a610a172a977a6fc13762647e14962e48e9583510bdac2fe88ca9946f25bf2",
+      "edges": 108811,
+      "inverted_edges": 67410
+    },
+    "tv80": {
+      "source_zip_sha256": "25085d3d6b1f40316d0eb0babe96d82c1f9da32d1ec832dcaa630a20f69ff80e",
+      "edges": 23017,
+      "inverted_edges": 11653
+    },
+    "usb_phy": {
+      "source_zip_sha256": "9d00acb5e8cca10aeaec7594cfe2dd063a7fe6657cd66176ce81c47d3ccf6b54",
+      "edges": 1064,
+      "inverted_edges": 513
+    },
+    "vga_lcd": {
+      "source_zip_sha256": "266ef01cf6b388390af5d82778396954bbac03124a6edf0ee40c9238b5d03a2d",
+      "edges": 227731,
+      "inverted_edges": 141037
+    },
+    "wb_conmax": {
+      "source_zip_sha256": "9f78f21a43cb027d43da94839759bf78ffb3f2510ca45eae56f2a87b644c39d2",
+      "edges": 97755,
+      "inverted_edges": 42138
+    },
+    "wb_dma": {
+      "source_zip_sha256": "75804fb04b603e59561fd30b9c3e9165f28a78e60f0116f33c23afd8088934d5",
+      "edges": 9876,
+      "inverted_edges": 4768
+    }
+  }
+}

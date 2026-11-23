@@ -1,8 +1,10 @@
 {
   "graph_count": 27,
+  "total_edges": 1718292,
+  "inverted_edges": 982162,
   "total_nodes": 981199,
   "largest_graph_nodes": 139719,
-  "graph_cache_sha256": "25e0fe5a4fcefb125ef2ff5338d7c24d7b6a2e11c4e60ef7ccb75d79fe691b48",
+  "graph_cache_sha256": "b0d7ad39f2ec492311b206ba804dab1f6483ef1a43126828d0f07f907967d87a",
   "recipe_shape": [
     1500,
     20

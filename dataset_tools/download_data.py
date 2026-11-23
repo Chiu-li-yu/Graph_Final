@@ -60,7 +60,7 @@ ROOT_PICKLES = ("synthesisStatistics.pickle", "origAIGNodesDict.pickle")
 ROOT_CSV_PREFIXES = ("train_data_", "test_data_")
 
 # The four CSVs that define which designs the benchmark uses (train/test, both
-# splits).  Parsed with the same pattern as prepare_data.py / train.py.
+# splits).  Parsed with the same pattern as the dataset readers.
 SPLIT_CSVS = ("train_data_set1.csv", "test_data_set1.csv", "train_data_set2.csv", "test_data_set2.csv")
 FILE_NAME_PATTERN = re.compile(r"^(.+)_syn(\d+)_step0")
 

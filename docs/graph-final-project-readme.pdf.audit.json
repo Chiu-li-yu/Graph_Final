@@ -1,5 +1,5 @@
 {
-  "pages": 7,
+  "pages": 4,
   "minimum_text_pt": 14.391900062561035,
   "fonts": [
     "Arial-BoldMT",
@@ -17,65 +17,8 @@
   "version": "v1.1.10",
   "source": "graph-final-project-readme.tex",
   "audit_engine": "course-creator/scripts/export_pdf.py:audit_pdf",
-  "expected_pages": 7,
-  "source_sha256": "f2e4434878fd98c0f3ac556c5fa7ccae96cbd9cca449b8a29be087a50a3c1f3a",
-  "config_sha256": "f5a56f972862ff63a026da24e45b8fcec404cd164876df9ca78d506c4f218820",
-  "pdf_sha256": "a6d78be698721b3a81a8b2639f774044728d42972721d0cccfa8f69eaeed5db7",
-  "assets_sha256": {
-    "figures/aig-example-imagegen.png": "f93b6ec7fc221a18462b3c5a21bb3b7a27fec6cb97c2f5f649305ad0184f16bf",
-    "figures/aig-example-imagegen-prompt.md": "42120b6b1857cbc5364410d927c5103f36c19c28e6b2aa4931aa3c2c07fd5c19",
-    "figures/aig-example-imagegen.json": "ab7df95d04b245784c988290f9ba15446ff64afd4d9dc95e1ff8b231850512b5",
-    "figures/aig-example-imagegen-boundary-reference.png": "c3167ed74119d10776e145a70d5a8198db663299e6a9e8eb6d398263bc7170a5"
-  },
-  "raster_asset_review": {
-    "inputs": [
-      "a",
-      "b",
-      "c"
-    ],
-    "gates": [
-      "upper AND",
-      "lower AND"
-    ],
-    "outputs": [
-      "y",
-      "z"
-    ],
-    "connections": [
-      "a -> upper AND (solid)",
-      "b -> upper AND (dashed, label NOT b)",
-      "b -> lower AND (solid, label b)",
-      "c -> lower AND (solid)",
-      "upper AND -> y (solid)",
-      "lower AND -> z (solid)"
-    ],
-    "diagram_matches_caption": true,
-    "smallest_labels": [
-      "AND",
-      "Chinese zone headers"
-    ],
-    "approximate_smallest_label_ink_height_px": 70,
-    "approximate_smallest_label_ink_height_at_display_pt": 14.62,
-    "method": "Visual inspection of original PNG and final PDF; raster text is not covered by extractable-font audit.",
-    "zone_headers": [
-      "外部訊號",
-      "輸入端",
-      "內部頂點",
-      "輸出端",
-      "運算結果"
-    ],
-    "interior_nodes": [
-      "upper AND",
-      "lower AND"
-    ],
-    "boundary_terminals": [
-      "a",
-      "b",
-      "c",
-      "y",
-      "z"
-    ],
-    "external_arrow_count": 5,
-    "external_graph_vertices": []
-  }
+  "expected_pages": 4,
+  "source_sha256": "699231e0b68b1b1f54d3f49635a9b4c1171a17b58d3ffce8637479bebb286eb7",
+  "config_sha256": "c514b45c439614aeb46645426180a77f40ba5648ab39710ca080133c65b3c1fa",
+  "pdf_sha256": "3ef92ad2bd3ce92406f94e14cec076b1328699f23da1a6c7336b55fb53db1aff"
 }

@@ -6,7 +6,6 @@ venv/
 .env
 .env.*
 *.log
-openabc_gnn/results/
 .pytest_cache/
 results/
 docs/.build/
