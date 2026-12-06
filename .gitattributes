@@ -1,2 +1,4 @@
 # CSV files use the standard CRLF line endings produced by Python csv.writer.
 *.csv whitespace=cr-at-eol
+docs/*.tex text eol=lf
+docs/*.json text eol=lf

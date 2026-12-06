@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_pdf_sources_audit_and_administrative_dates():
     docs = ROOT/'docs'
     stem = 'graph-final-project-readme'
-    report = json.loads((docs/(stem+'.pdf.audit.json')).read_text())
-    config = json.loads((docs/'summary.json').read_text())
+    report = json.loads((docs/(stem+'.pdf.audit.json')).read_text(encoding='utf-8'))
+    config = json.loads((docs/'summary.json').read_text(encoding='utf-8'))
     for key, path in [('source_sha256', docs/(stem+'.tex')), ('config_sha256', docs/'summary.json'),
                       ('pdf_sha256', docs/(stem+'.pdf'))]:
         assert report[key] == hashlib.sha256(path.read_bytes()).hexdigest()
@@ -32,8 +32,8 @@ def test_pdf_sources_audit_and_administrative_dates():
     assert 'members_template.txt' in compact
     assert 'url_template.txt' in compact and '.pptx' in compact
     assert 'GitHub公開儲存庫網址' in compact
-    assert 'GitHub' in (ROOT/'url_template.txt').read_text()
-    assert all(value in (ROOT/'members_template.txt').read_text() for value in ['組別編號','組長姓名','學號','姓名'])
+    assert 'GitHub' in (ROOT/'url_template.txt').read_text(encoding='utf-8')
+    assert all(value in (ROOT/'members_template.txt').read_text(encoding='utf-8') for value in ['組別編號','組長姓名','學號','姓名'])
     links = [link.get('uri', '') for page in doc for link in page.get_links()]
     assert 'https://people.eecs.berkeley.edu/~alanmi/abc/' in links
     assert 'https://arxiv.org/html/2110.11292#S1.SS1' in links
