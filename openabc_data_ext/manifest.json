@@ -1,0 +1,129 @@
+{
+ "source": "OpenABC-D (Chowdhury et al., 2021)",
+ "doi": "10.5281/zenodo.6399454",
+ "url": "https://zenodo.org/records/6399454/files/OPENABC2_DATASET.zip?download=1",
+ "license": "as stated on the Zenodo record",
+ "preprocessing": "same fields as dataset_tools/prepare_data.py",
+ "files": [
+  {
+   "design": "Rocket_csr",
+   "member": "OPENABC2_DATASET/processed/Rocket_csr_syn0_step0.pt.zip",
+   "bytes": 122852,
+   "sha256": "ff0d60286988b667c635961e8f27d238adf08544e65cf667705942cf0e36308d",
+   "nodes": 13229,
+   "edges": 22647
+  },
+  {
+   "design": "Rocket_full",
+   "member": "OPENABC2_DATASET/processed/Rocket_full_syn0_step0.pt.zip",
+   "bytes": 541425,
+   "sha256": "f1f36ab4ff5dc861d2f7b19ca14e11647482bb0a474a533bc3436e8aea5b2ce9",
+   "nodes": 61340,
+   "edges": 107382
+  },
+  {
+   "design": "Rocket_muldiv",
+   "member": "OPENABC2_DATASET/processed/Rocket_muldiv_syn0_step0.pt.zip",
+   "bytes": 61908,
+   "sha256": "5643ee93d83d2bc7aefa3bf19b314f3aeb465b2f9f464467f2d8ecdc7a9481ab",
+   "nodes": 6421,
+   "edges": 11690
+  },
+  {
+   "design": "aes_ncsu",
+   "member": "OPENABC2_DATASET/processed/aes_ncsu_syn0_step0.pt.zip",
+   "bytes": 312050,
+   "sha256": "21c571caaa70d63be56f079ad4768715ec322c7930d3b7e5033daa5166cc4917",
+   "nodes": 35448,
+   "edges": 64053
+  },
+  {
+   "design": "or1200",
+   "member": "OPENABC2_DATASET/processed/or1200_syn0_step0.pt.zip",
+   "bytes": 605221,
+   "sha256": "9af115322ef89f214521a7794d412a56f1f4e52b087594d7f55ad2201399e555",
+   "nodes": 66043,
+   "edges": 117652
+  },
+  {
+   "design": "or1200_cpu",
+   "member": "OPENABC2_DATASET/processed/or1200_cpu_syn0_step0.pt.zip",
+   "bytes": 589195,
+   "sha256": "7e096c955695f619560314d8f6d49e8824c0886d94c5f42d9eb3af7db08c8116",
+   "nodes": 64140,
+   "edges": 114186
+  },
+  {
+   "design": "or1200_fpu",
+   "member": "OPENABC2_DATASET/processed/or1200_fpu_syn0_step0.pt.zip",
+   "bytes": 180690,
+   "sha256": "b344c8e93aa2ba33b4c6b514ec1b8e2f96a5702118947064cfe75491fe3e0554",
+   "nodes": 19250,
+   "edges": 34546
+  },
+  {
+   "design": "or1200_multmac",
+   "member": "OPENABC2_DATASET/processed/or1200_multmac_syn0_step0.pt.zip",
+   "bytes": 139477,
+   "sha256": "4ea0d1aa3642c23f1b2cb24e68651e0fe7f6d17e2cd1d635ab16fa618cb0d23f",
+   "nodes": 14225,
+   "edges": 26698
+  },
+  {
+   "design": "picorv32_large",
+   "member": "OPENABC2_DATASET/processed/picorv32_large_syn0_step0.pt.zip",
+   "bytes": 291452,
+   "sha256": "ab0e1b92fbb06dfecc29c4ebc8ddcf8c0384d91b603b287d11df361c6a9134f9",
+   "nodes": 32062,
+   "edges": 56580
+  },
+  {
+   "design": "picorv32_small",
+   "member": "OPENABC2_DATASET/processed/picorv32_small_syn0_step0.pt.zip",
+   "bytes": 172828,
+   "sha256": "b54aa642fe3b1970120035ca33cc794dcd21746ca9e8f358c82642d747bef9cb",
+   "nodes": 19010,
+   "edges": 33356
+  },
+  {
+   "design": "picorv32_typical",
+   "member": "OPENABC2_DATASET/processed/picorv32_typical_syn0_step0.pt.zip",
+   "bytes": 193870,
+   "sha256": "d9dd7525aaf9ed3b410b6946ecc3411d309bd8b08275062d1cd1575165db5d48",
+   "nodes": 21388,
+   "edges": 37427
+  },
+  {
+   "design": "s35932",
+   "member": "OPENABC2_DATASET/processed/s35932_syn0_step0.pt.zip",
+   "bytes": 113629,
+   "sha256": "8a767031800a17ebc0a9c1e08c2675c32c57e1faab1b71ab0a9a3e1f3eb2cd31",
+   "nodes": 12758,
+   "edges": 19075
+  },
+  {
+   "design": "s38417",
+   "member": "OPENABC2_DATASET/processed/s38417_syn0_step0.pt.zip",
+   "bytes": 107029,
+   "sha256": "ccb87548d604597971d56487071d8a024f993f290c681875430e8de695ea9113",
+   "nodes": 10920,
+   "edges": 17971
+  },
+  {
+   "design": "s38584",
+   "member": "OPENABC2_DATASET/processed/s38584_syn0_step0.pt.zip",
+   "bytes": 127476,
+   "sha256": "cecfbb766032f1c7ad21a7204fb9423b681b7efd57f20ac5bce0f91fe5386dc5",
+   "nodes": 12892,
+   "edges": 21150
+  },
+  {
+   "design": "xbar",
+   "member": "OPENABC2_DATASET/processed/xbar_syn0_step0.pt.zip",
+   "bytes": 111844,
+   "sha256": "eeef46b648458cd89be65105e274403e7906501eb85482178f1a866d265e16ef",
+   "nodes": 11821,
+   "edges": 21420
+  }
+ ]
+}
