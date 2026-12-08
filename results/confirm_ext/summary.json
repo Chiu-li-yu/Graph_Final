@@ -1,0 +1,131 @@
+{
+ "targets": [
+  "Rocket_csr",
+  "Rocket_full",
+  "Rocket_muldiv",
+  "aes_ncsu",
+  "or1200",
+  "or1200_cpu",
+  "or1200_fpu",
+  "or1200_multmac",
+  "picorv32_large",
+  "picorv32_small",
+  "picorv32_typical",
+  "s35932",
+  "s38417",
+  "s38584"
+ ],
+ "pool": "course designs only",
+ "pool_size": 27,
+ "alpha": 0.5,
+ "k": 5,
+ "m": 5,
+ "mean_regret_pct": {
+  "global_best": 0.3143674052109916,
+  "WL_mix": 0.34000176141790206,
+  "size_mix": 0.32966451964372007,
+  "random_mix": 0.4411181482384279
+ },
+ "primary": {
+  "mean_diff_pp": 0.025634356206910434,
+  "ci95": [
+   -0.08112117466940166,
+   0.13530025997508818
+  ],
+  "wins": 3,
+  "losses": 3,
+  "wilcoxon_p_one_sided": 0.699910256429723,
+  "verdict": "就算有幫助，也小到沒有實用價值"
+ },
+ "secondary_holm": {
+  "WL_vs_random": 0.13525390625,
+  "WL_vs_size": 0.2969773376634573
+ },
+ "note": "p 值為 null 表示所有配對差值為零(全部平手)",
+ "per_design_regret_pct": {
+  "Rocket_csr": {
+   "global_best": 0.244237520989162,
+   "WL_mix": 0.244237520989162,
+   "size_mix": 0.5037398870401466,
+   "random_mix": 0.471378415509082
+  },
+  "Rocket_full": {
+   "global_best": 0.0,
+   "WL_mix": 0.0,
+   "size_mix": 0.0,
+   "random_mix": 0.10937752429442138
+  },
+  "Rocket_muldiv": {
+   "global_best": 0.31678986272439286,
+   "WL_mix": 0.1689545934530095,
+   "size_mix": 0.08447729672650475,
+   "random_mix": 0.17980992608236543
+  },
+  "aes_ncsu": {
+   "global_best": 1.7692852087756548,
+   "WL_mix": 1.7692852087756548,
+   "size_mix": 0.0,
+   "random_mix": 2.36776090151884
+  },
+  "or1200": {
+   "global_best": 0.0,
+   "WL_mix": 0.0,
+   "size_mix": 0.0,
+   "random_mix": 0.12799423730271425
+  },
+  "or1200_cpu": {
+   "global_best": 0.08209451963612159,
+   "WL_mix": 0.08209451963612159,
+   "size_mix": 0.7255380519192367,
+   "random_mix": 0.35469270024406707
+  },
+  "or1200_fpu": {
+   "global_best": 0.3152261564401437,
+   "WL_mix": 0.3152261564401437,
+   "size_mix": 0.7843999706766367,
+   "random_mix": 0.4855729052122262
+  },
+  "or1200_multmac": {
+   "global_best": 0.429590170976888,
+   "WL_mix": 0.0,
+   "size_mix": 0.0,
+   "random_mix": 0.42405704957470985
+  },
+  "picorv32_large": {
+   "global_best": 0.242152466367713,
+   "WL_mix": 0.242152466367713,
+   "size_mix": 0.8026905829596414,
+   "random_mix": 0.44328699551568973
+  },
+  "picorv32_small": {
+   "global_best": 0.26280275587754814,
+   "WL_mix": 0.7244832729597273,
+   "size_mix": 0.7244832729597273,
+   "random_mix": 0.35781660629306017
+  },
+  "picorv32_typical": {
+   "global_best": 0.34074836055034075,
+   "WL_mix": 0.8036517937508036,
+   "size_mix": 0.6622090780506622,
+   "random_mix": 0.4531374566027999
+  },
+  "s35932": {
+   "global_best": 0.012233912405187179,
+   "WL_mix": 0.03670173721556154,
+   "size_mix": 0.03670173721556154,
+   "random_mix": 0.024100807438218505
+  },
+  "s38417": {
+   "global_best": 0.29314300280397654,
+   "WL_mix": 0.28039765485597756,
+   "size_mix": 0.14019882742798878,
+   "random_mix": 0.25052255926586786
+  },
+  "s38584": {
+   "global_best": 0.09283973540675408,
+   "WL_mix": 0.09283973540675408,
+   "size_mix": 0.1508645700359754,
+   "random_mix": 0.12614599048392738
+  }
+ }
+}
