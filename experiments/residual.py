@@ -74,6 +74,13 @@ def main() -> None:
     print('## 2. Mantel(單尾，9999 次洗牌)：原始偏好 vs 專屬偏好')
     print(mt.round(4).to_string(index=False))
 
+    # H3：結構不只是規模。放在上面之後計算，不改變上面已有的置換亂數順序。
+    size_diff = -sims['size_only']  # |log AND 數差|
+    r, p = pilot_b.mantel(S_res, sims['G4_WL_h3'], size_diff)
+    pd.DataFrame([{'similarity': 'G4_WL_h3', 'control': 'abs_log_and_diff', 'partial_r': r, 'partial_p': p}]
+                 ).to_csv(OUT / 'partial_mantel_h3.csv', index=False)
+    print(f'\n## 3. H3 偏 Mantel(控制 |log AND 數差|)：WL h=3 vs 專屬偏好 partial r = {r:.4f}, p = {p:.4f}')
+
 
 if __name__ == '__main__':
     main()

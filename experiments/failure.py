@@ -5,6 +5,9 @@ A. 看的範圍不一致：Mantel 用整份 1500 組流程，推薦只看前段�
    若相關在前段消失，代表 WL 抓到的關係主要不在推薦會用到的那一段。
 B. 人氣王：每個電路被其他 26 個電路選進 WL 前 5 名鄰居的次數(平均必為 5)。
    也列出鄰居與目標的大小差距(|log AND 數比|)，WL 與只比大小對照。
+C. 完美鄰居診斷：鄰居改用「真實專屬偏好相似度」挑(用到目標的完整成績單，有答案洩漏)，
+   其餘與 mix.py 相同(α 候選值、k = 5、留一挑 α)。兩個版本：全部 1500 組、只看前 10%(較慷慨)。只是事後診斷，不是可部署方法，也不是嚴格上限：
+   若連它都贏不了大眾最佳多少，代表「偏好相似的鄰居 + 混合」這種做法本身空間有限。
 
 執行 uv run python -m experiments.failure，結果寫入 results/failure/。
 """
@@ -16,6 +19,7 @@ from scipy.stats import spearmanr
 
 from experiments import pilot_a, pilot_b
 from experiments.graph_features import load_descriptors
+from experiments.mix import ALPHAS, evaluate_sim
 from experiments.residual import split_preference
 from dataset_tools.data import load_synthesis_statistics
 
@@ -65,6 +69,22 @@ def main() -> None:
     counts = pd.DataFrame(b)
     counts.to_csv(OUT / 'neighbor_counts.csv')
     print(counts.sort_values('G4_WL_h3', ascending=False).to_string())
+
+    print('\n## C. 完美鄰居診斷(有答案洩漏，只作診斷)')
+    Q = np.array([stats[d][0] for d in names], dtype=float)
+    S_res = np.asarray(spearmanr(res, axis=1)[0])
+    rows = []
+    S_top = np.asarray(spearmanr(res[:, top], axis=1)[0])  # 只看前段，對推薦更有利的作弊版本
+    for label, sim in (('WL_h3', sims['G4_WL_h3']), ('oracle_residual_all', S_res), ('oracle_residual_top10', S_top)):
+        e = evaluate_sim(Z, Q, sim)
+        rows.append({'neighbors': label, **{f'alpha_{a}': 100 * e['by_alpha'][:, i].mean() for i, a in enumerate(ALPHAS)},
+                     'loo_regret': 100 * e['loo'].mean(), 'loo_minus_global': 100 * (e['loo'] - e['by_alpha'][:, 0]).mean(),
+                     'loo_wins': int((e['loo'] < e['by_alpha'][:, 0]).sum()),
+                     'loo_losses': int((e['loo'] > e['by_alpha'][:, 0]).sum())})
+    c = pd.DataFrame(rows)
+    c.to_csv(OUT / 'oracle_neighbors.csv', index=False)
+    print('regret(%)；alpha_0 即大眾最佳')
+    print(c.round(3).to_string(index=False))
 
 
 if __name__ == '__main__':
