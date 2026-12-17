@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>電路的圖結構，能幫我們挑合成配方嗎？</title>
+<meta name="description" content="圖形理論期末專題：以 OpenABC-D 的電路，分別用 WL 圖相似度與 GCN 檢驗圖結構對邏輯合成配方的幫助。">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/misans@5.0.0/lib/TC/MiSansTCVF.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<nav class="top" aria-label="主要">
+  <div class="container top-in">
+    <a class="wordmark" href="#top">圖結構與合成配方</a>
+    <ul>
+      <li><a href="#question">研究問題</a></li>
+      <li><a href="#part1">第一部分</a></li>
+      <li><a href="#part2">第二部分</a></li>
+      <li><a href="#run">執行方式</a></li>
+      <li><a href="https://github.com/Chiu-li-yu/Graph_Final">GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="container hero" id="top">
+  <div class="hero-text">
+    <h1>電路的圖結構，<br>能幫我們挑合成配方嗎？</h1>
+    <p class="lead">我們用 OpenABC-D 的 41 個電路，分別以 WL 圖相似度和圖神經網路兩種方式回答這個問題。</p>
+    <p class="actions">
+      <a class="btn primary" href="#simulator">試試推薦模擬器</a>
+      <a class="btn" href="https://github.com/Chiu-li-yu/Graph_Final">GitHub 原始碼</a>
+    </p>
+    <p class="byline">圖形理論期末專題第 1 組：黃獻毅、邱立宇、王俞捷<br>專題名稱：基於圖結構相似度之邏輯合成流程推薦及邏輯合成中電路圖表示方法對品質預測之影響</p>
+  </div>
+  <figure class="sheet hero-fig" aria-labelledby="hero-cap">
+    <div class="sheet-head"><span>iir 電路的 1500 種配方</span><span class="num">合成後的 AND 閘數</span></div>
+    <div id="hero-chart" class="chart" role="img" aria-label="iir 電路用 1500 種配方合成後的 AND 閘數分布長條圖，從 5,146 到 5,736"></div>
+    <table class="mini">
+      <thead><tr><th></th><th class="num">AND 閘數</th></tr></thead>
+      <tbody>
+        <tr><td>合成前</td><td class="num">6,978</td></tr>
+        <tr class="strong"><td>最好的配方</td><td class="num">5,146</td></tr>
+        <tr><td>一半的配方不超過</td><td class="num">5,299</td></tr>
+        <tr><td>最差的配方</td><td class="num">5,736</td></tr>
+      </tbody>
+    </table>
+    <figcaption id="hero-cap">長條越高，代表越多配方落在這個閘數。越靠左越好。</figcaption>
+  </figure>
+</header>
+
+<div class="container doc">
+<nav class="toc" aria-label="目錄">
+  <ol>
+    <li><a href="#question">研究問題</a></li>
+    <li><a href="#data">資料與圖論依據</a></li>
+    <li><a href="#part1">第一部分：用圖相似度推薦配方</a>
+      <ol>
+        <li><a href="#pref">判斷電路偏好</a></li>
+        <li><a href="#mantel">判斷結構是否與偏好相關</a></li>
+        <li><a href="#mix">混合推薦</a></li>
+        <li><a href="#simulator">推薦模擬器</a></li>
+        <li><a href="#formal">在新電路上測試</a></li>
+        <li><a href="#ideal">大眾最佳與理論最佳的差距</a></li>
+        <li><a href="#why">為什麼贏不過大眾最佳</a></li>
+        <li><a href="#ops">結構能不能解釋操作效果</a></li>
+      </ol>
+    </li>
+    <li><a href="#part2">第二部分：圖的表示方式與品質預測</a></li>
+    <li><a href="#conclusion">結論</a></li>
+    <li><a href="#limits">限制</a></li>
+    <li><a href="#run">執行方式</a></li>
+    <li><a href="#team">成員分工</a></li>
+    <li><a href="#ai">AI 使用揭露</a></li>
+    <li><a href="#refs">參考文獻</a></li>
+  </ol>
+</nav>
+
+<main class="article">
+
+<section id="question">
+  <h2>研究問題</h2>
+  <p>邏輯合成會把電路反覆化簡，讓它用更少的邏輯閘完成同樣的功能。化簡的方式不只一種：合成工具 ABC 提供好幾種化簡操作，依序執行 20 個操作就構成一組「配方」。開頭的 iir 電路顯示，同一個電路換不同的配方，最好和最差的結果可以差到一成以上；可是真的跑一次合成很花時間，不可能每個配方都試一遍。</p>
+  <p>因此我們想知道：如果只看電路本身的樣子，也就是把電路當成一張圖，能不能事先判斷哪些配方比較適合它？我們用兩種方式回答這個問題。</p>
+  <ul>
+    <li><b>第一部分，不靠學習。</b>用 WL 演算法比較兩張圖有多像，找出和新電路最像的幾個已知電路，參考它們偏好的配方來做推薦。</li>
+    <li><b>第二部分，靠學習。</b>讓圖神經網路（關係式 GCN）直接從圖中學出特徵，預測一組配方套用後會剩下多少邏輯閘，並比較圖的哪些資訊對預測真正有幫助。</li>
+  </ul>
+  <p>這兩種方式其實是同一件事的兩端。GCN 這類一層一層向鄰居收集訊息的模型，分辨兩張圖的能力最多和 WL 一樣 [6]，所以第一部分可以看成「規則固定的 WL」，第二部分則是「可以從資料學習的 WL」。</p>
+</section>
+
+<section id="data">
+  <h2>資料與圖論依據</h2>
+  <h3>電路怎麼變成一張圖</h3>
+  <p>OpenABC-D [2] 把每個電路表示成 AIG（And-Inverter Graph）。圖中每個節點是一個兩輸入的 AND 閘，邊表示訊號從哪個閘流向哪個閘，邊上另外標記這個訊號有沒有經過反相（NOT）。訊號只會往輸出的方向流動，所以 AIG 是一張有向無環圖。合成的目標，就是在電路功能不變的前提下，讓 AND 節點越少越好。</p>
+
+  <h3>七種化簡操作</h3>
+  <p>每組配方的 20 個步驟，都是從下面 7 種操作中隨機抽出來的。其中 rf 和 rw 各自以一種圖結構為作用單位，這兩種結構在下一段說明。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>操作</th><th>做什麼</th></tr></thead>
+    <tbody>
+      <tr><td class="code">rw</td><td>對每個節點找出它的 4-cut，把這塊子圖換成預先算好、閘數更少的等價結構。</td></tr>
+      <tr><td class="code">rf</td><td>把一個節點的 MFFC 整塊拿掉，只保留它的輸入和輸出，再重新設計一個更小的結構接上去。</td></tr>
+      <tr><td class="code">rs</td><td>嘗試用圖中已經存在的其他節點重新表示某個節點，省下只為它服務的那些閘。</td></tr>
+      <tr><td class="code">b</td><td>重新排列 AND 閘的結合順序，讓電路的深度（最長路徑）變短。</td></tr>
+      <tr><td class="code">rw -z、rf -z、rs -z</td><td>同上，但允許暫時不省閘的替換，讓之後的步驟有機會省下更多。</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>MFFC 與 4-cut</h3>
+  <div class="split">
+    <div>
+      <p><b>MFFC</b>（最大無扇出錐）是指拿掉某個閘之後，會跟著變得沒有用處的所有閘。右圖中，輸出一定要經過 n3，n1 和 n2 的訊號最後也都只能流到 n3，所以一旦拿掉 n3，n1 和 n2 就沒有存在的意義，n3 的 MFFC 就是 {n1, n2, n3}。圖論上，這種「所有路徑都必須經過某個節點」的關係稱為後支配（post-dominance），可以用後支配樹一次找出所有 MFFC。rf 正是利用這一點：替換一整塊 MFFC 時，原本塊內的閘都可以刪掉。</p>
+      <p><b>4-cut</b> 是一組最多 4 個節點，只要知道它們的值就能決定某個節點的值。換句話說，這些節點把該節點和圖的其他部分「切開」了。一個節點的 4-cut 越多，rw 能嘗試替換的方式就越多。</p>
+    </div>
+    <figure class="sheet diagram">
+      <svg viewBox="0 0 320 210" role="img" aria-label="MFFC 示意圖：輸入 a、b 經過 n1、n2 到 n3 再到輸出，n1、n2、n3 構成 n3 的 MFFC">
+        <rect class="d-region" x="96" y="22" width="196" height="166" rx="6"/>
+        <text class="d-note" x="284" y="40" text-anchor="end">n3 的 MFFC</text>
+        <line class="d-edge" x1="40" y1="60" x2="128" y2="138"/>
+        <line class="d-edge" x1="40" y1="150" x2="128" y2="150"/>
+        <line class="d-edge" x1="40" y1="60" x2="182" y2="74"/>
+        <line class="d-edge" x1="146" y1="140" x2="186" y2="86"/>
+        <line class="d-edge" x1="148" y1="150" x2="238" y2="118"/>
+        <line class="d-edge" x1="202" y1="84" x2="240" y2="104"/>
+        <line class="d-edge" x1="262" y1="112" x2="306" y2="112"/>
+        <circle class="d-in" cx="32" cy="58" r="12"/><text class="d-lbl" x="32" y="62" text-anchor="middle">a</text>
+        <circle class="d-in" cx="32" cy="150" r="12"/><text class="d-lbl" x="32" y="154" text-anchor="middle">b</text>
+        <circle class="d-and" cx="138" cy="146" r="15"/><text class="d-lbl" x="138" y="150" text-anchor="middle">n1</text>
+        <circle class="d-and" cx="192" cy="78" r="15"/><text class="d-lbl" x="192" y="82" text-anchor="middle">n2</text>
+        <circle class="d-and" cx="250" cy="112" r="15"/><text class="d-lbl" x="250" y="116" text-anchor="middle">n3</text>
+        <text class="d-note" x="312" y="104" text-anchor="end">輸出</text>
+      </svg>
+      <figcaption>圓圈是 AND 閘，訊號由左往右流。框起來的三個閘是 n3 的 MFFC。</figcaption>
+    </figure>
+  </div>
+
+  <h3>資料</h3>
+  <p>我們使用 OpenABC-D 的電路，每個電路都用同樣的 1500 組配方合成過，並記錄合成後的 AND 閘數。電路分成兩批，用途嚴格分開：</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>名稱</th><th class="num">電路數</th><th>來源</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr><td>課程電路</td><td class="num">27</td><td>課程提供的資料</td><td>探索、比較方法、挑選參數</td></tr>
+      <tr><td>新電路</td><td class="num">14</td><td>從 OpenABC-D 官方下載，原本 15 個，排除 xbar</td><td>只在最後的正式測試使用一次</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>xbar 被排除，是因為它用 1500 組配方合成後的 AND 閘數全部相同（10,512 個），配方之間沒有好壞可言。</p>
+
+  <h3>怎麼判斷好壞</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>指標</th><th>意思</th><th>方向</th></tr></thead>
+    <tbody>
+      <tr><td>AND 閘數</td><td>合成後剩下的 AND 閘數量。</td><td>越少越好</td></tr>
+      <tr><td>regret</td><td>推薦的 5 組配方中最好的那組，比 1500 組中最好的多出幾 %。</td><td>越低越好</td></tr>
+      <tr><td>相關係數 r</td><td>兩份排名有多一致，例如「圖有多像」和「偏好有多像」。</td><td>越大越一致</td></tr>
+      <tr><td>p 值</td><td>假設兩者其實無關，只靠巧合就得到這麼高相關的機率，算法在第一部分說明。</td><td>越小越不像巧合</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>第二部分使用的預測指標（MSE、Spearman、gap）在第二部分說明。</p>
+</section>
+
+<section id="part1">
+  <h2>第一部分：用圖相似度推薦配方</h2>
+  <p>這部分想回答：兩個電路的圖長得像，它們喜歡的配方是不是也像？如果是，遇到一個新電路時，就可以找出和它最像的幾個已知電路，用它們的經驗來推薦。我們分三步進行：先用 WL 算出每兩個電路的圖有多像；再檢查圖越像的電路，偏好的配方是不是也越像；最後讓新電路參考最像的幾個電路做推薦，看表現如何。</p>
+  <p>先導實驗比較過幾種判斷圖相似的方式，包括整體統計（節點數、深度、反相比例）、扇出分布、層級分布和 WL，其中 WL 和配方偏好的相關最高，所以主線以 WL 為主角，其他方式當作對照。</p>
+
+  <section id="pref">
+    <h3>判斷電路偏好</h3>
+    <p>電路有大有小，電路 A 可能只有 1,000 個閘，電路 B 卻有五萬個，不能直接比較「少了幾個閘」來判斷一組配方的好壞。所以每個電路先各自換算成 z 分數，統一尺度：</p>
+    <p class="formula">z = （這組配方的 AND 閘數 − 這個電路 1500 組的平均）÷ 標準差</p>
+    <p>z = −1 代表這組配方比這個電路的平均好一個標準差。AND 閘越少越好，所以 z 越小越好。下面是三個電路、四組配方的例子：</p>
+    <div class="table-pair">
+      <table>
+        <caption>z 分數</caption>
+        <thead><tr><th></th><th class="num">S1</th><th class="num">S2</th><th class="num">S3</th><th class="num">S4</th></tr></thead>
+        <tbody>
+          <tr><td>電路 A</td><td class="num">−1.2</td><td class="num">−0.4</td><td class="num">0.3</td><td class="num">1.3</td></tr>
+          <tr><td>電路 B</td><td class="num">−1.0</td><td class="num">0.5</td><td class="num">−0.6</td><td class="num">1.1</td></tr>
+          <tr><td>電路 C</td><td class="num">−1.3</td><td class="num">−0.2</td><td class="num">0.2</td><td class="num">1.3</td></tr>
+        </tbody>
+      </table>
+      <table>
+        <caption>專屬偏好</caption>
+        <thead><tr><th></th><th class="num">S1</th><th class="num">S2</th><th class="num">S3</th><th class="num">S4</th></tr></thead>
+        <tbody>
+          <tr><td>電路 A</td><td class="num">−0.05</td><td class="num">−0.55</td><td class="num">0.5</td><td class="num">0.1</td></tr>
+          <tr><td>電路 B</td><td class="num">0.25</td><td class="num">0.8</td><td class="num">−0.85</td><td class="num">−0.2</td></tr>
+          <tr><td>電路 C</td><td class="num">−0.2</td><td class="num">−0.25</td><td class="num">0.35</td><td class="num">0.1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>左表可以看到，S1 對三個電路都不錯，S4 則都很差。這種「大家都覺得好」的部分，對推薦沒有幫助，因為不管參考誰都會推薦 S1。如果把電路想成人、配方想成食物，A、B、C 都喜歡炸雞，但我們更想知道的是：有沒有人特別愛吃苦瓜，而且和他口味相同的人也愛？</p>
+    <p>所以我們再算出右表的<b>專屬偏好</b>：每個電路的 z 分數，減去其他電路在同一組配方上的平均。以電路 A 的 S1 為例，B 和 C 的平均是 (−1.0 − 1.3) ÷ 2 = −1.15，A 是 −1.2，差 −0.05。負數代表 A 比其他電路更偏好 S1。算完整張表就會發現，A 特別喜歡 S2、特別不喜歡 S3，C 也是如此，兩者口味相近。</p>
+    <p>每個電路的偏好有多少是和大眾共通的，可以用 R² 衡量：把電路自己的 z 分數和「其他電路的平均」做相關，再取平方。R² = 0.8 代表這個電路有八成的好壞判斷和大眾一致，只有兩成是它專屬的。</p>
+    <figure class="sheet wide">
+      <div class="sheet-head"><span>27 個課程電路的 R²</span><span class="num">和大眾共通的比例</span></div>
+      <div id="fig-r2" class="chart" role="img" aria-label="27 個課程電路的 R² 橫條圖，由高到低排列，最高 tinyRocket 0.74，最低約 0"></div>
+      <figcaption>橫條越長，代表這個電路的偏好越接近大眾。</figcaption>
+    </figure>
+    <p>R² 的平均是 0.30，中位數只有 0.22，最低的 ac97_ctrl、spi 和 ss_pcm 幾乎是 0，最高的 tinyRocket 是 0.74。也就是說，大部分電路只有兩到三成的好壞判斷和大眾相同，各自都有不少自己的偏好，這讓「找口味相近的電路來推薦」看起來值得一試。</p>
+  </section>
+
+  <section id="mantel">
+    <h3>判斷結構是否與偏好相關</h3>
+    <p><b>用 WL 比較兩張圖。</b>WL（Weisfeiler-Lehman）演算法原本用來判斷兩張圖是否不同構，做法是反覆替節點「上色」[5]。一開始，每個節點依類型（輸入、輸出、AND 閘）和反相輸入的數量得到一個顏色；之後每一輪，節點的新顏色由自己的顏色，加上兩個輸入的顏色和是否反相決定。這樣經過 3 輪，每個顏色就代表「往輸入方向看 3 層」的一種局部形狀。我們統計每張圖中各種顏色的比例，比例越接近，就代表兩張圖由越相似的局部形狀組成。WL 只把完全相同的局部形狀視為同一種；若改用圖神經網路，則可以讓相近的形狀得到相近的表示，這是第二部分的方向。</p>
+    <p>算完之後，我們得到兩張 27 × 27 的表：一張記錄每兩個電路的圖有多像，另一張記錄它們的專屬偏好有多像（兩個電路專屬偏好的排名相關）。下圖把兩張表畫成熱圖，兩張圖的電路順序相同。</p>
+    <figure class="sheet wide">
+      <div class="heat-pair">
+        <div><div class="sheet-head"><span>圖有多像（WL）</span></div><div id="fig-heat-wl" class="chart" role="img" aria-label="27 個課程電路兩兩之間的 WL 相似度熱圖"></div></div>
+        <div><div class="sheet-head"><span>專屬偏好有多像</span></div><div id="fig-heat-res" class="chart" role="img" aria-label="27 個課程電路兩兩之間的專屬偏好相似度熱圖"></div></div>
+      </div>
+      <figcaption>每一格是一對電路，顏色越深代表越像。兩張圖的電路順序相同，口味相近的電路排在一起。</figcaption>
+    </figure>
+    <p><b>Mantel 檢定：相關是不是巧合？</b>如果圖越像的電路，偏好也越像，兩張熱圖的深色格子就會落在相似的位置。我們可以算出兩張表的相關係數，但只有 27 個電路，就算兩者毫無關係，算出來的相關也幾乎不可能剛好是 0。</p>
+    <p>舉個例子：假設要找座號和考試成績的關係，手上只有一班一次考試的資料。即使知道座號和成績根本無關，算出來的相關係數也會是某個不為零的數字，運氣好時甚至會得到「座號真的和成績有關」的荒謬結論。要判斷是不是巧合，可以把成績隨意分配給學生，例如 1 號和 23 號互換、2 號和 3 號互換，再算一次相關係數。重複很多次之後，就知道「隨便亂配」通常會得到多大的相關。如果真實的相關比幾乎所有亂配的結果都高，就不太像是巧合。</p>
+    <p>Mantel 檢定 [7] 就是這樣做的：把其中一張表的電路名稱隨機打亂（行和列一起換），重算相關，重複 9,999 次。p 值就是打亂後的相關不低於真實相關的比例。</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>判斷圖相似的方法</th><th class="num">相關係數 r</th><th class="num">p 值</th></tr></thead>
+      <tbody>
+        <tr class="hl"><td>WL</td><td class="num">0.100</td><td class="num">0.028</td></tr>
+        <tr><td>4-cut 數量分布</td><td class="num">0.067</td><td class="num">0.095</td></tr>
+        <tr><td>只比大小（AND 閘數）</td><td class="num">0.050</td><td class="num">0.139</td></tr>
+        <tr><td>MFFC 大小分布</td><td class="num">0.013</td><td class="num">0.343</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>WL 判斷的圖結構，和專屬偏好有關係，而且不太像巧合（p = 0.028），但關係很弱（r = 0.10）。如果只看大眾排名前 10% 的 150 組配方，關係會比較明顯（r = 0.17，p = 0.0013）；這 150 組正是推薦時真正會選到的範圍。</p>
+    <p><b>會不會只是「大電路像大電路」？</b>大電路之間的圖看起來可能比較像，口味也可能剛好比較像，這樣 WL 其實只是間接在比大小。為了排除這個可能，我們準備第三張表，記錄每兩個電路的大小差多少，再看三張表之間的關係：</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>比較</th><th class="num">相關係數 r</th></tr></thead>
+      <tbody>
+        <tr><td>偏好 vs 圖（WL）</td><td class="num">0.100</td></tr>
+        <tr><td>偏好 vs 大小差</td><td class="num">−0.050</td></tr>
+        <tr><td>圖 vs 大小差</td><td class="num">−0.071</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>如果真的是大電路彼此口味相近，大小差就應該同時和偏好、和圖都有明顯的關係，但實際上兩者都很弱。用偏相關公式扣掉大小的影響之後（偏 Mantel 檢定 [8]），相關從 0.100 變成 0.096（p = 0.031），幾乎沒變，所以這個弱相關不是大小造成的。</p>
+  </section>
+
+  <section id="mix">
+    <h3>混合推薦</h3>
+    <p>當一個新電路出現、要推薦配方給它時，有兩種直覺的做法：一是<b>大眾最佳</b>，推薦在所有已知電路上平均表現最好的配方；二是<b>相似推薦</b>，參考和它最像的 5 個電路（鄰居）偏好的配方。混合推薦把兩者結合起來，替每組配方打一個分數，分數最低的 5 組就是推薦：</p>
+    <p class="formula">推薦分數 = 大家的平均 z + α ×（5 個鄰居的平均 z − 大家的平均 z）</p>
+    <p>括號裡的部分，就是鄰居比大家更喜歡這組配方的程度。α 代表新電路要多相信鄰居：α = 0 時完全不看鄰居，就是大眾最佳；α = 1 時只看鄰居；α 大於 1 則是刻意放大鄰居和大眾不同的地方。推薦的好壞用 <b>regret</b> 衡量：假設某電路 1500 組配方中最好的能把閘數壓到 1,000 個，而推薦的 5 組中最好的只能壓到 1,005 個，regret 就是 (1,005 − 1,000) ÷ 1,000 = 0.5%，代表離最好還差多少。推薦時，鄰居一定不包含電路自己。</p>
+    <p>為了知道 WL 挑鄰居到底有沒有用，我們用同一套公式，比較四種挑鄰居的方式：</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>組別</th><th>怎麼挑鄰居</th><th>想回答的問題</th></tr></thead>
+      <tbody>
+        <tr class="hl"><td>WL 鄰居</td><td>WL 最像的 5 個</td><td>主角</td></tr>
+        <tr><td>大眾最佳</td><td>不看鄰居（α = 0）</td><td>參考鄰居，有沒有比不看圖結構好？</td></tr>
+        <tr><td>隨機鄰居</td><td>隨便挑 5 個</td><td>有用的是挑對鄰居，還是「多聽幾個人」本身？</td></tr>
+        <tr><td>只比大小</td><td>AND 閘數最接近的 5 個</td><td>WL 是否比最簡單的相似度更好？</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <figure class="sheet wide">
+      <div class="sheet-head"><span>不同 α 下的平均 regret</span><span class="num">27 個課程電路</span></div>
+      <div id="fig-alpha" class="chart" role="img" aria-label="α 與平均 regret 的折線圖，WL 鄰居在 α 為 0.5 時最低"></div>
+      <div class="legend"><span><i class="sw sw-wl"></i>WL 鄰居</span><span><i class="sw sw-size"></i>只比大小</span><span><i class="sw sw-rand"></i>隨機鄰居</span><span><i class="sw sw-global"></i>大眾最佳</span></div>
+      <figcaption>橫軸 α，縱軸平均 regret（%），越低越好。</figcaption>
+    </figure>
+    <p>只要 α 大於 0，WL 鄰居都比只比大小和隨機鄰居好，並在 α = 0.5 時得到最低的 0.537%，比大眾最佳的 0.594% 低。但這個 0.5 是看完全部 27 個電路的結果才挑出來的；對一個沒看過的新電路，它真的也是最好的嗎？</p>
+    <p>為了檢查這一點，我們把每個電路輪流假裝成新電路，只用其餘 26 個電路挑出最好的 α，再拿去推薦這個電路。27 次挑出來的 α 如下：</p>
+    <div class="table-wrap narrow">
+    <table>
+      <thead><tr><th>挑出的 α</th><th class="num">0</th><th class="num">0.25</th><th class="num">0.5</th><th class="num">1</th><th class="num">2</th></tr></thead>
+      <tbody><tr><td>次數</td><td class="num">5</td><td class="num">1</td><td class="num">16</td><td class="num">5</td><td class="num">0</td></tr></tbody>
+    </table>
+    </div>
+    <p>只要拿掉一個電路，挑出的 α 就有 11/27 的機會改變。用這種方式誠實估計時，WL 鄰居的平均 regret 是 0.631%，反而比大眾最佳的 0.594% 差，27 個電路中 7 個變好、7 個變差。前面的 0.537% 偏樂觀，是因為挑 α 時已經看過要評分的電路；例如 iir 在 α = 0.5 時從 0.952% 進步到 0.214%，貢獻了很大一部分，但只用其他 26 個電路挑 α 時，替 iir 挑出的是 α = 0，完全沒有用到鄰居。</p>
+  </section>
+
+  <section id="simulator">
+    <h3>推薦模擬器</h3>
+    <p>下面可以自己操作混合推薦：選一個電路、挑鄰居的方式和 α，就能看到推薦的 5 組配方落在 1500 組中的哪裡。課程電路的鄰居從其他 26 個課程電路中挑，新電路的鄰居從 27 個課程電路中挑，和正式測試相同。「理想鄰居」直接用專屬偏好挑出口味最像的電路，這在現實中無法做到，只用來看推薦的上限。</p>
+    <div class="sim sheet" id="sim">
+      <div class="sim-controls">
+        <label class="field"><span>電路</span><select id="sim-design"></select></label>
+        <fieldset class="field">
+          <legend>挑鄰居的方式</legend>
+          <div class="seg" id="sim-kind">
+            <label><input type="radio" name="kind" value="wl" checked><span>WL</span></label>
+            <label><input type="radio" name="kind" value="size"><span>只比大小</span></label>
+            <label><input type="radio" name="kind" value="random"><span>隨機</span></label>
+            <label><input type="radio" name="kind" value="ideal"><span>理想鄰居</span></label>
+          </div>
+        </fieldset>
+        <label class="field slider"><span>α = <output id="sim-alpha-out">0.50</output></span><input type="range" id="sim-alpha" min="0" max="2" step="0.05" value="0.5"></label>
+        <button type="button" class="btn" id="sim-redraw" hidden>重新隨機抽</button>
+      </div>
+      <div class="sim-out">
+        <div>
+          <div class="sheet-head"><span id="sim-title">配方分布</span><span class="num">合成後的 AND 閘數</span></div>
+          <div id="sim-chart" class="chart" role="img" aria-label="所選電路 1500 組配方的分布與推薦落點"></div>
+          <table class="mini">
+            <thead><tr><th>推薦方式</th><th class="num">推薦 5 組中最好的</th><th class="num">regret</th></tr></thead>
+            <tbody id="sim-table"></tbody>
+          </table>
+          <p class="sim-verdict" id="sim-verdict" role="status" aria-live="polite"></p>
+        </div>
+        <div>
+          <div class="sheet-head"><span>挑到的 5 個鄰居</span><span class="num">AND 閘數</span></div>
+          <table class="mini"><tbody id="sim-nn"></tbody></table>
+          <p class="sim-note" id="sim-size"></p>
+        </div>
+      </div>
+    </div>
+    <p class="after-sim">可以試試看：大部分電路不管怎麼調 α，regret 都和大眾最佳差不多；只有少數電路，例如 iir、spi、aes，在 α 調到 0.5 附近時會明顯變好。換成「只比大小」時，也可以觀察挑到的鄰居大小有多接近，再和 WL 挑到的比較。</p>
+  </section>
+
+  <section id="formal">
+    <h3>在新電路上測試</h3>
+    <p>前面所有的探索和參數選擇，都只用了 27 個課程電路。為了避免「看了答案才改規則」，我們在執行正式測試之前，先把所有設定寫進程式並 commit 到 GitHub（commit 262519c），之後不再更改：α = 0.5、5 個鄰居、推薦 5 組配方，鄰居只能從 27 個課程電路中挑。判斷規則也事先寫好：WL 鄰居要比大眾最佳好，而且好的幅度要超過 0.1 個百分點（大約是大眾最佳 regret 的六分之一），才算有實用價值。</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>推薦方式</th><th class="num">14 個新電路的平均 regret</th></tr></thead>
+      <tbody>
+        <tr><td>大眾最佳</td><td class="num">0.314%</td></tr>
+        <tr class="hl"><td>WL 鄰居</td><td class="num">0.340%</td></tr>
+        <tr><td>只比大小</td><td class="num">0.330%</td></tr>
+        <tr><td>隨機鄰居</td><td class="num">0.441%</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <figure class="sheet wide">
+      <div class="sheet-head"><span>每個新電路的 regret</span><span class="num">14 個新電路</span></div>
+      <div id="fig-formal" class="chart" role="img" aria-label="14 個新電路在四種推薦方式下的 regret 點圖"></div>
+      <div class="legend"><span><i class="mk mk-global"></i>大眾最佳</span><span><i class="mk mk-wl"></i>WL 鄰居</span><span><i class="mk mk-size"></i>只比大小</span><span><i class="mk mk-rand"></i>隨機鄰居</span></div>
+      <figcaption>每一列是一個新電路，點越靠左越好。</figcaption>
+    </figure>
+    <p>WL 鄰居和大眾最佳在 14 個新電路上是 3 勝 3 敗 8 平手，平均反而多了 0.026 個百分點。用 bootstrap 估計這個差距的 95% 信賴區間是 −0.08 到 0.14 個百分點；它跨過 0，所以看不出 WL 比較好，而區間的下界也沒有低於 −0.1，代表就算 WL 真的有幫助，幫助也小於我們事先訂的實用門檻。依照事先寫好的規則，結論是：就算有幫助，也小到沒有實用價值。</p>
+    <p>WL 鄰居仍然比隨機鄰居好，但在新電路上沒有贏過只比大小。這個差距幾乎全部來自 aes_ncsu：只比大小替它挑到 3 個功能相同、大小相近的 AES 電路，WL 只挑到 1 個。拿掉 aes_ncsu 後，反而是 WL 比較好（0.230% 對 0.355%）。</p>
+  </section>
+
+  <section id="ideal">
+    <h3>大眾最佳與理論最佳的差距</h3>
+    <p>混合推薦沒有贏過大眾最佳，原因可能有兩種：一是挑鄰居的方法不對，那就應該繼續找更好的相似度；二是就算鄰居挑對了，也贏不了大眾最佳，那再好的相似度也沒有用。</p>
+    <p>為了分辨這兩種情況，我們做了一個現實中不可能做到的實驗：挑鄰居時不看圖結構，而是直接用新電路真正的專屬偏好，找出口味最像的電路當鄰居。這就像新同學來到班上，我們事先就知道他喜歡吃什麼，再找口味最像的同學替他推薦。這組「理想鄰居」分成兩種：一種用全部 1500 組配方比較口味，另一種只用大眾排名前 10% 的 150 組。α 一樣用前面「只用其他 26 個電路挑」的方式決定。</p>
+    <figure class="sheet wide">
+      <div class="sheet-head"><span>四種挑鄰居方式的平均 regret</span><span class="num">27 個課程電路</span></div>
+      <div id="fig-ideal" class="chart" role="img" aria-label="大眾最佳、WL 鄰居與兩種理想鄰居的平均 regret 橫條圖"></div>
+      <figcaption>橫條越短越好。</figcaption>
+    </figure>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>挑鄰居的方式</th><th class="num">平均 regret</th><th class="num">和大眾最佳相比</th><th class="num">勝／敗</th></tr></thead>
+      <tbody>
+        <tr><td>大眾最佳</td><td class="num">0.594%</td><td class="num"></td><td class="num"></td></tr>
+        <tr class="hl"><td>WL 鄰居</td><td class="num">0.631%</td><td class="num">差 0.037</td><td class="num">7／7</td></tr>
+        <tr><td>理想鄰居（全部 1500 組）</td><td class="num">0.557%</td><td class="num">好 0.037</td><td class="num">11／11</td></tr>
+        <tr><td>理想鄰居（前 10%）</td><td class="num">0.519%</td><td class="num">好 0.075</td><td class="num">17／4</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>只看前 10% 的理想鄰居表現較好，因為推薦本來就只會從前段挑，中後段配方的口味差異不會影響結果。但即使用了最理想的鄰居，也只比大眾最佳好 0.075 個百分點，連前面的 0.1 實用門檻都不到。所以答案是第二種：挑得再好，用處也不大。遇到新同學，直接推薦大家都喜歡的炸雞，就已經很好了。</p>
+  </section>
+
+  <section id="why">
+    <h3>為什麼贏不過大眾最佳</h3>
+    <p>綜合前面的結果，主要原因有三個：</p>
+    <ul>
+      <li><b>進步空間本來就很小。</b>就算每個電路都知道自己最好的 α，平均也只能進步 0.137 個百分點；理想鄰居也只進步 0.075 個百分點。</li>
+      <li><b>WL 抓到的資訊很弱。</b>WL 相似度和專屬偏好的相關只有 r = 0.10，只看前 10% 的配方也只有 0.17。</li>
+      <li><b>最好的 α 不穩定。</b>拿掉一個電路，挑出的 α 就有 11/27 的機會改變，從少數電路學到的 α 很難直接套用到新電路。</li>
+    </ul>
+    <p>WL 挑鄰居的方式本身也有兩個問題，但它們是次要原因，因為沒有這些問題的「只比大小」同樣贏不了大眾最佳：</p>
+    <ul>
+      <li><b>人氣王。</b>在 27 個課程電路中，tinyRocket、ac97_ctrl、simple_spi 各被選為鄰居 11 次（平均是 5 次），ethernet 和 vga_lcd 則從來沒被選過。這幾個人氣王的局部形狀可能很普通，所以和大部分電路都像。</li>
+      <li><b>完全不管大小。</b>WL 只比較各種局部形狀的比例，鄰居和目標電路的大小差距中位數是 4.2 倍，最大達到 172 倍。</li>
+    </ul>
+  </section>
+
+  <section id="ops">
+    <h3>結構能不能解釋操作效果</h3>
+    <p>前面看的是整組配方，這一節往下拆一層，看單一操作：看到某種圖結構，能不能知道哪個操作對它特別有效？先導實驗先量出每個操作對每個電路的效果：比較「這個操作用了 4 次以上的配方」和「只用了 0 到 1 次的配方」的平均品質差。因為每個步驟的操作都是隨機抽的，這等於一個現成的隨機實驗。把 1500 組配方隨機分成兩半各算一次，兩半的結果幾乎一致（AND 閘數上的拆半信度為 0.85 到 0.99），代表效果量得很準，而且各操作的效果在電路之間確實不同。</p>
+    <p>接著檢驗三個事先寫好的猜測，每個都是根據操作的作用單位提出的：</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>猜測</th><th class="num">相關係數 ρ</th><th class="num">p 值</th></tr></thead>
+      <tbody>
+        <tr><td>MFFC 越大的電路，rf 越有效</td><td class="num">−0.01</td><td class="num">0.96</td></tr>
+        <tr><td>4-cut 越多的電路，rw 越有效</td><td class="num">−0.16</td><td class="num">0.41</td></tr>
+        <tr><td>越不平衡的電路，b 越能降低深度</td><td class="num">−0.05</td><td class="num">0.80</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>三個猜測都不成立。另外，我們在探索時發現一個很強的關係：單一扇出比例高的電路，rs 幾乎沒有效果（ρ = −0.70）。但這是事後挖出來的，所以拿 14 個新電路檢查，結果完全不成立（ρ = 0.10，p = 0.64）。回頭查才發現，那些電路不是 rs 對它沒用，而是什麼操作對它都沒用：它們本來就很難再變小。</p>
+    <p>我們沒有改定義繼續找，因為 42 個電路都已經用過，再找到的關係沒有新電路可以驗證，而找越多組合越容易撞到巧合。「沒找到」也不等於「不存在」，可能的原因列在〈限制〉中。</p>
+  </section>
+</section>
+
+<section id="part2">
+  <h2>第二部分：圖的表示方式與品質預測</h2>
+  <p>晶片設計時，電路可以表示成一張圖（AIG，每個節點是一個 AND 閘）。設計師會對它依序執行 20 個優化操作（一個「配方」），目的是讓閘數越少越好。可是同一個配方在不同電路上效果不同，而真的跑一次合成很花時間。因此，若能在不實際執行合成的情況下，預先預測某個配方對特定電路的效果，就能在有限的合成預算內優先嘗試較有希望的配方。</p>
+  <p>這部分以 OpenABC-D 資料集為基礎，輸入電路的 AIG 與配方，預測合成後的 AND 閘數，並探討電路圖的結構資訊（反相邊、邊方向、圖彙整方式）是否有助於預測與跨電路泛化。方法上，我們以關係式 GCN [9] 編碼電路圖，與僅使用配方、以及配方加手工圖特徵的基準模型比較，並在「未見配方」與「未見電路」兩種切分下進行消融實驗，同時以有限查詢預算下的搜尋差距（gap）評估其實用價值。</p>
+  <p>同一張地圖，可以只看有哪些路（不管單行道），也可以標出單行道方向；可以只記最塞的路口，也可以記平均塞車程度。描述的都是同一張地圖，但得到的資訊不一樣。這裡比較的是哪種描述方式最有助於預測。</p>
+
+  <h3>和圖結構的關係</h3>
+  <ul>
+    <li><b>反相資訊</b>：放在節點的特徵中。</li>
+    <li><b>方向性</b>：決定訊息沿著邊傳遞的方式。</li>
+    <li><b>彙整方式</b>：把所有節點的向量合成一個代表整張圖的向量。</li>
+  </ul>
+
+  <h3>實驗設計</h3>
+  <p>基準設定（base）保留反相資訊，訊息只沿訊號方向傳遞（fwd），並同時以平均和最大值彙整所有節點的向量（maxmean）。每個消融實驗只改一項設定：</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>設定</th><th>假設</th><th>預期</th></tr></thead>
+    <tbody>
+      <tr><td class="code">remove inverter info</td><td>保留 AIG 的反相邊有助於預測</td><td>移除後表現變差</td></tr>
+      <tr><td class="code">direction=undirected</td><td>電路的訊號方向對預測不重要</td><td>移除後表現變差</td></tr>
+      <tr><td class="code">direction=bidir</td><td>電路的輸入和輸出對預測都有影響</td><td>表現優於只看輸入的 base</td></tr>
+      <tr><td class="code">pool=max</td><td>預測主要取決於最極端的局部結構</td><td></td></tr>
+      <tr><td class="code">pool=mean</td><td>重要的是整體平均樣貌</td><td></td></tr>
+      <tr><td class="code">pool=sum</td><td>電路大小本身就是重要資訊</td><td></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>評估方式</h3>
+  <ul>
+    <li><b>Set1（未見配方）</b>：預測沒看過的新配方對最終邏輯閘數的影響。</li>
+    <li><b>Set2（未見電路）</b>：模型能否把學到的東西推廣到完全沒見過的電路，也就是圖結構資訊是否真的有幫助。</li>
+    <li><b>test_mse</b>：預測值和真實值的均方誤差，越低越好。<span class="todo">〔待確認：預測目標是原始閘數、取 log 或標準化後的值〕</span></li>
+    <li><b>Spearman</b>：預測排名和真實排名的一致程度，越高越好。</li>
+    <li><b>gap10、gap50</b>：<span class="todo">〔待確認：只能實際合成 10 組／50 組配方時，依模型挑出的最佳配方和真正最佳配方的差距？單位與算法〕</span>越低越好。</li>
+    <li>表中的 mean 和 std：<span class="todo">〔待確認：幾個隨機種子的平均與標準差〕</span></li>
+  </ul>
+
+  <h3>實驗結果</h3>
+  <figure class="sheet wide">
+    <div class="sheet-head"><span>各設定的 Spearman</span><span class="num">平均 ± 標準差</span></div>
+    <div id="fig-ablation" class="chart" role="img" aria-label="Set1 與 Set2 兩種切分下，各消融設定的 Spearman 點圖與誤差線"></div>
+    <figcaption>點越靠右越好，橫線是標準差，直線是 base 的位置。</figcaption>
+  </figure>
+  <p class="todo">〔待確認：「僅使用配方」與「配方加手工圖特徵」兩個基準模型的結果，有這兩列才能看出圖結構本身是否有幫助〕</p>
+  <div class="table-wrap">
+  <table class="results">
+    <caption>Set1（未見配方）</caption>
+    <thead><tr><th>設定</th><th class="num">test_mse</th><th class="num">Spearman</th><th class="num">gap10</th><th class="num">gap50</th></tr></thead>
+    <tbody>
+      <tr class="strong"><td>base</td><td class="num">0.635 ± 0.012</td><td class="num">0.598 ± 0.008</td><td class="num">0.402 ± 0.056</td><td class="num">0.089 ± 0.007</td></tr>
+      <tr><td>remove inverter info</td><td class="num">0.691 ± 0.018</td><td class="num">0.543 ± 0.010</td><td class="num">0.366 ± 0.111</td><td class="num">0.113 ± 0.019</td></tr>
+      <tr><td>direction=undirected</td><td class="num">0.645 ± 0.025</td><td class="num">0.584 ± 0.020</td><td class="num">0.362 ± 0.143</td><td class="num">0.129 ± 0.077</td></tr>
+      <tr><td>direction=bidir</td><td class="num">0.590 ± 0.011</td><td class="num">0.621 ± 0.009</td><td class="num">0.345 ± 0.062</td><td class="num">0.135 ± 0.063</td></tr>
+      <tr><td>pool=max</td><td class="num">0.623 ± 0.005</td><td class="num">0.602 ± 0.003</td><td class="num">0.432 ± 0.043</td><td class="num">0.093 ± 0.019</td></tr>
+      <tr><td>pool=mean</td><td class="num">0.676 ± 0.007</td><td class="num">0.561 ± 0.005</td><td class="num">0.452 ± 0.033</td><td class="num">0.112 ± 0.004</td></tr>
+      <tr><td>pool=sum</td><td class="num">0.791 ± 0.134</td><td class="num">0.431 ± 0.134</td><td class="num">0.512 ± 0.041</td><td class="num">0.180 ± 0.090</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="table-wrap">
+  <table class="results">
+    <caption>Set2（未見電路）</caption>
+    <thead><tr><th>設定</th><th class="num">test_mse</th><th class="num">Spearman</th><th class="num">gap10</th><th class="num">gap50</th></tr></thead>
+    <tbody>
+      <tr class="strong"><td>base</td><td class="num">0.703 ± 0.026</td><td class="num">0.454 ± 0.036</td><td class="num">0.579 ± 0.183</td><td class="num">0.308 ± 0.072</td></tr>
+      <tr><td>remove inverter info</td><td class="num">0.835 ± 0.034</td><td class="num">0.393 ± 0.004</td><td class="num">0.736 ± 0.048</td><td class="num">0.404 ± 0.032</td></tr>
+      <tr><td>direction=undirected</td><td class="num">0.707 ± 0.039</td><td class="num">0.464 ± 0.026</td><td class="num">0.510 ± 0.086</td><td class="num">0.350 ± 0.041</td></tr>
+      <tr><td>direction=bidir</td><td class="num">0.708 ± 0.019</td><td class="num">0.456 ± 0.027</td><td class="num">0.554 ± 0.076</td><td class="num">0.335 ± 0.036</td></tr>
+      <tr><td>pool=max</td><td class="num">0.712 ± 0.050</td><td class="num">0.448 ± 0.046</td><td class="num">0.661 ± 0.052</td><td class="num">0.390 ± 0.050</td></tr>
+      <tr><td>pool=mean</td><td class="num">0.773 ± 0.041</td><td class="num">0.421 ± 0.040</td><td class="num">0.622 ± 0.016</td><td class="num">0.293 ± 0.083</td></tr>
+      <tr><td>pool=sum</td><td class="num">0.912 ± 0.272</td><td class="num">0.373 ± 0.086</td><td class="num">0.647 ± 0.120</td><td class="num">0.338 ± 0.029</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>小結</h3>
+  <ul>
+    <li>在未見配方下，保留反相資訊、並以獨立權重同時聚合正反向鄰居（bidir），能穩定改善預測；只用 mean 彙整較差。</li>
+    <li>在未見電路下，移除反相資訊會造成明顯的退步。</li>
+    <li>pool=sum 在兩種切分下都最差，而且標準差很大，代表直接把節點加總、讓電路大小主導，反而不利預測。</li>
+  </ul>
+</section>
+
+<section id="conclusion">
+  <h2>結論</h2>
+  <p>回到最初的問題：電路的圖結構，能幫我們挑合成配方嗎？以 AND 閘數來說，答案是幫得上一點點，但不足以改變推薦。</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>假設</th><th>結果</th></tr></thead>
+    <tbody>
+      <tr><td>H1：圖結構越像的電路，偏好的配方也越像</td><td>成立，但關係很弱（r = 0.10，p = 0.028）；只看前 10% 的配方時較明顯（r = 0.17）。</td></tr>
+      <tr><td>H2：參考相似電路推薦，能贏過大眾最佳</td><td>不成立。新電路上 3 勝 3 敗 8 平手，差距小於實用門檻；即使用理想鄰居，也只進步 0.075 個百分點。</td></tr>
+      <tr><td>H3：WL 抓到的不只是電路大小</td><td>成立。扣掉大小的影響後，相關從 0.100 變成 0.096，幾乎沒變。</td></tr>
+      <tr><td>H4：圖結構能解釋個別操作的效果</td><td>沒有找到支持的證據。三個事先寫好的猜測都不成立，探索時發現的關係在新電路上也不成立。</td></tr>
+      <tr><td>第二部分：圖的哪些資訊有助於預測</td><td>移除反相資訊後，兩種切分下的 MSE 和 Spearman 都變差，在未見電路上尤其明顯；彙整方式中 sum 最差。</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>對大部分電路而言，好的配方大致就是固定那幾組，所以直接推薦大眾最佳就已經很接近最好，難以超越。圖結構裡確實藏著一點和偏好有關的資訊，而且不是單純的大小，但這點資訊太弱，加上電路數量少，不足以讓推薦變得更好。</p>
+</section>
+
+<section id="limits">
+  <h2>限制</h2>
+  <ul>
+    <li><b>電路數量少。</b>課程電路只有 27 個、新電路 14 個，只能看出很強的關係。正式測試的信賴區間很寬（−0.08 到 0.14 個百分點），較弱的效果即使存在也無法確認。</li>
+    <li><b>新電路彼此不完全獨立。</b>新電路中有幾個同系列的電路（Rocket、or1200、picorv32 各有三、四種版本），它們的結果會互相牽動。</li>
+    <li><b>只看 AND 閘數。</b>第一部分只用 AND 閘數判斷配方好壞，沒有考慮延遲（delay）或深度；換成其他指標，結論可能不同。</li>
+    <li><b>只在 1500 組配方中比較。</b>每組配方有 20 步、每步 7 種選擇，所有可能的配方遠多於 1500 組，「最好的配方」只是這 1500 組裡最好的。</li>
+    <li><b>沒找到不等於不存在。</b>H4 的特徵是整個電路的平均值，但操作是一小塊一小塊作用的，局部差異可能被平均抹平；固定 20 步的配方中，操作之間也會互相影響。更細的、看局部結構的分析，留待未來在更多電路上進行。</li>
+    <li><span class="todo">〔待確認：第二部分的限制〕</span></li>
+  </ul>
+</section>
+
+<section id="run">
+  <h2>執行方式</h2>
+  <p>專案使用 <a href="https://docs.astral.sh/uv/">uv</a> 管理 Python 環境。安裝 uv 後，下載專案並建立環境：</p>
+<pre><code>git clone https://github.com/Chiu-li-yu/Graph_Final.git
+cd Graph_Final
+uv sync
+uv run python dataset_tools/check_data.py
+uv run pytest</code></pre>
+  <p>看到最後輸出 8 passed，就表示環境建立完成。第一部分的實驗依下列順序執行，結果會寫入 <span class="code">results/</span>：</p>
+<pre><code>uv run python -m experiments.download_ext          # 下載 15 個新電路
+uv run python -m experiments.residual              # 專屬偏好、Mantel、偏 Mantel
+uv run python -m experiments.mix                   # 混合推薦與 α
+uv run python -m experiments.confirm_ext --check   # 正式測試前的自我檢查
+uv run python -m experiments.failure               # 失敗分析與理想鄰居
+uv run python -m experiments.export_site           # 匯出網頁資料
+node site/check.mjs                                # 確認網頁的計算和實驗程式一致</code></pre>
+  <p>正式測試只執行一次，結果保存在 <span class="code">results/confirm_ext/summary.json</span>；這個檔案存在時，<span class="code">confirm_ext --run</span> 會拒絕重跑。先導實驗與 H4 的程式是 <span class="code">pilot_a</span>、<span class="code">pilot_b</span>、<span class="code">followup</span>、<span class="code">op_effects</span> 和 <span class="code">validate_ext</span>，執行方式相同。</p>
+  <p class="todo">〔待確認：第二部分的程式路徑與執行指令〕</p>
+</section>
+
+<section id="team">
+  <h2>成員分工</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>成員</th><th>負責</th></tr></thead>
+    <tbody>
+      <tr><td>黃獻毅（組長）</td><td><span class="todo">〔待填〕</span></td></tr>
+      <tr><td>邱立宇</td><td><span class="todo">〔待填〕</span></td></tr>
+      <tr><td>王俞捷</td><td><span class="todo">〔待填〕</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="ai">
+  <h2>AI 使用揭露</h2>
+  <p>本專題使用 Claude Code（Anthropic）協助撰寫實驗程式、統計分析與本網頁。網頁中的數字都由實驗程式產生，推薦模擬器的計算另外用 <span class="code">site/check.mjs</span> 與實驗程式逐一比對；研究設計、結果解讀與文字內容由組員討論並查核。</p>
+</section>
+
+<section id="refs">
+  <h2>參考文獻</h2>
+  <ol class="refs">
+    <li>Berkeley Logic Synthesis and Verification Group. ABC: A System for Sequential Synthesis and Verification. <a href="https://people.eecs.berkeley.edu/~alanmi/abc/">people.eecs.berkeley.edu/~alanmi/abc</a></li>
+    <li>A. B. Chowdhury et al. OpenABC-D: A Large-Scale Dataset for Machine Learning Guided Integrated Circuit Synthesis. arXiv:2110.11292, 2021. <a href="https://arxiv.org/abs/2110.11292">arxiv.org/abs/2110.11292</a></li>
+    <li>OpenABC-D 官方程式碼：<a href="https://github.com/NYU-MLDA/OpenABC">github.com/NYU-MLDA/OpenABC</a></li>
+    <li>OpenABC-D 資料集：<a href="https://doi.org/10.5281/zenodo.6399454">doi.org/10.5281/zenodo.6399454</a></li>
+    <li>N. Shervashidze et al. Weisfeiler-Lehman Graph Kernels. Journal of Machine Learning Research 12, 2539-2561, 2011.</li>
+    <li>K. Xu, W. Hu, J. Leskovec, S. Jegelka. How Powerful are Graph Neural Networks? ICLR 2019.</li>
+    <li>N. Mantel. The Detection of Disease Clustering and a Generalized Regression Approach. Cancer Research 27(2), 209-220, 1967.</li>
+    <li>P. E. Smouse, J. C. Long, R. R. Sokal. Multiple Regression and Correlation Extensions of the Mantel Test of Matrix Correspondence. Systematic Zoology 35(4), 627-632, 1986.</li>
+    <li>M. Schlichtkrull et al. Modeling Relational Data with Graph Convolutional Networks. ESWC 2018.</li>
+    <li>A. Mishchenko, S. Chatterjee, R. Brayton. DAG-Aware AIG Rewriting: A Fresh Look at Combinational Logic Synthesis. DAC 2006.</li>
+  </ol>
+</section>
+
+</main>
+</div>
+
+<footer class="foot">
+  <div class="container foot-in">
+    <p>圖形理論期末專題第 1 組：黃獻毅、邱立宇、王俞捷</p>
+    <p>資料來源：OpenABC-D。程式碼：<a href="https://github.com/Chiu-li-yu/Graph_Final">github.com/Chiu-li-yu/Graph_Final</a></p>
+  </div>
+</footer>
+</body>
+</html>
