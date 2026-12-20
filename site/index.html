@@ -447,7 +447,7 @@
     <div id="fig-ablation" class="chart" role="img" aria-label="Set1 與 Set2 兩種切分下，各消融設定的 Spearman 點圖與誤差線"></div>
     <figcaption>點越靠右越好，橫線是標準差，直線是 base 的位置。</figcaption>
   </figure>
-  <p class="todo">〔待確認：「僅使用配方」與「配方加手工圖特徵」兩個基準模型的結果，有這兩列才能看出圖結構本身是否有幫助〕<span style="color: orangered;">正在跑。。。</span></p>
+  <p class="todo"></p>
   <div class="table-wrap">
   <table class="results">
     <caption>Set1（未見配方）</caption>
@@ -460,6 +460,8 @@
       <tr><td>pool=max</td><td class="num">0.623 ± 0.005</td><td class="num">0.602 ± 0.003</td><td class="num">0.432 ± 0.043</td><td class="num">0.093 ± 0.019</td></tr>
       <tr><td>pool=mean</td><td class="num">0.676 ± 0.007</td><td class="num">0.561 ± 0.005</td><td class="num">0.452 ± 0.033</td><td class="num">0.112 ± 0.004</td></tr>
       <tr><td>pool=sum</td><td class="num">0.791 ± 0.134</td><td class="num">0.431 ± 0.134</td><td class="num">0.512 ± 0.041</td><td class="num">0.180 ± 0.090</td></tr>
+      <tr class="strong"><td>僅配方</td><td class="num">0.907 ± 0.025</td><td class="num">0.308 ± 0.028</td><td class="num">0.549 ± 0.047</td><td class="num">0.236 ± 0.080</td></tr>
+      <tr class="strong"><td>配方加手工圖特徵</td><td class="num">0.641 ± 0.047</td><td class="num">0.602 ± 0.031</td><td class="num">0.398 ± 0.049</td><td class="num">0.125 ± 0.054</td></tr>
     </tbody>
   </table>
   </div>
@@ -475,6 +477,8 @@
       <tr><td>pool=max</td><td class="num">0.712 ± 0.050</td><td class="num">0.448 ± 0.046</td><td class="num">0.661 ± 0.052</td><td class="num">0.390 ± 0.050</td></tr>
       <tr><td>pool=mean</td><td class="num">0.773 ± 0.041</td><td class="num">0.421 ± 0.040</td><td class="num">0.622 ± 0.016</td><td class="num">0.293 ± 0.083</td></tr>
       <tr><td>pool=sum</td><td class="num">0.912 ± 0.272</td><td class="num">0.373 ± 0.086</td><td class="num">0.647 ± 0.120</td><td class="num">0.338 ± 0.029</td></tr>
+      <tr class="strong"><td>僅配方</td><td class="num">0.695 ± 0.013</td><td class="num">0.484 ± 0.012</td><td class="num">0.498 ± 0.057</td><td class="num">0.332 ± 0.019</td></tr>
+      <tr class="strong"><td>配方加手工圖特徵</td><td class="num">0.805 ± 0.022</td><td class="num">0.407 ± 0.036</td><td class="num">0.765 ± 0.214</td><td class="num">0.377 ± 0.106</td></tr>
     </tbody>
   </table>
   </div>
@@ -482,7 +486,9 @@
   <h3>小結</h3>
   <ul>
     <li>在未見配方下，保留反相資訊、並以獨立權重同時聚合正反向鄰居（bidir），能穩定改善預測；只用 mean 彙整較差。</li>
+    <li>在未見配方下，圖資訊相對僅配方有大幅改善，GCN與手工特徵相當。</li>
     <li>在未見電路下，移除反相資訊會造成明顯的退步。</li>
+    <li>在未見電路下，圖資訊沒有帶來可辨識的改善，手工特徵反而變差。</li>
     <li>pool=sum 在兩種切分下都最差，而且標準差很大，代表直接把節點加總、讓電路大小主導，反而不利預測。</li>
   </ul>
 </section>
