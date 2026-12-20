@@ -422,11 +422,11 @@
     <thead><tr><th>設定</th><th>假設</th><th>預期</th></tr></thead>
     <tbody>
       <tr><td class="code">remove inverter info</td><td>保留 AIG 的反相邊有助於預測</td><td>移除後表現變差</td></tr>
-      <tr><td class="code">direction=undirected</td><td>電路的訊號方向對預測不重要</td><td>移除後表現變差</td></tr>
+      <tr><td class="code">direction=undirected</td><td>電路的訊號方向對預測不重要</td><td>表現不比看輸入的 base 差</td></tr>
       <tr><td class="code">direction=bidir</td><td>電路的輸入和輸出對預測都有影響</td><td>表現優於只看輸入的 base</td></tr>
-      <tr><td class="code">pool=max</td><td>預測主要取決於最極端的局部結構</td><td></td></tr>
-      <tr><td class="code">pool=mean</td><td>重要的是整體平均樣貌</td><td></td></tr>
-      <tr><td class="code">pool=sum</td><td>電路大小本身就是重要資訊</td><td></td></tr>
+      <tr><td class="code">pool=max</td><td>預測主要取決於最極端的局部結構</td><td>表現較其他彙整方式好</td></tr>
+      <tr><td class="code">pool=mean</td><td>重要的是整體平均樣貌</td><td>表現較其他彙整方式好</td></tr>
+      <tr><td class="code">pool=sum</td><td>電路大小本身就是重要資訊</td><td>表現較其他彙整方式好</td></tr>
     </tbody>
   </table>
   </div>
@@ -542,7 +542,36 @@ uv run python -m experiments.failure               # 失敗分析與理想鄰居
 uv run python -m experiments.export_site           # 匯出網頁資料
 node site/check.mjs                                # 確認網頁的計算和實驗程式一致</code></pre>
   <p>正式測試只執行一次，結果保存在 <span class="code">results/confirm_ext/summary.json</span>；這個檔案存在時，<span class="code">confirm_ext --run</span> 會拒絕重跑。先導實驗與 H4 的程式是 <span class="code">pilot_a</span>、<span class="code">pilot_b</span>、<span class="code">followup</span>、<span class="code">op_effects</span> 和 <span class="code">validate_ext</span>，執行方式相同。</p>
-  <p class="todo">〔待確認：第二部分的程式路徑與執行指令〕</p>
+  <hr>
+  <p>第二部份的實驗依下列順序進行。</p>
+  <p>查資料與圖處理，看到最後輸出 <span class="code">ALL PASSED</span>，就表示資料格式與圖前處理沒問題：</p>
+  <pre><code>uv run python -m test_gcn_logic --root openabc_data</code></pre>
+  <p>GBM 實驗，會同時產生 <span class="code">graph_features.csv</span>，NN 基準也會讀它：</p>
+  <pre><code>uv run python -m openabc_experiments --root openabc_data                       # 僅配方、配方加電路 id、配方加圖特徵、分組消融
+uv run python -m openabc_experiments --root openabc_data --save_pred pred_gbm  # 另外存預測，供各電路分析</code></pre>
+  <p>NN 實驗，先用 1 個 seed 小測，確認流程跑得通（只有 1 個 seed，std 欄顯示 NaN 是正常的）：</p>
+  <pre><code>uv run python -m gcn_ablation --which refs --sets set2 --seeds 1 --epochs 3</code></pre>
+  <p>正式執行依下列順序，結果分別寫入 <span class="code">ref_results.csv</span> 與 <span class="code">gcn_ablation_results.csv</span>：</p>
+  <pre><code>uv run python -m gcn_ablation --which refs --sets set1 set2 --seeds 3 --epochs 200 --patience 25   # 兩個基準：僅配方、配方加圖統計特徵
+uv run python -m gcn_ablation --which gcn  --sets set1 set2 --seeds 3 --epochs 200 --patience 25   # GCN 預設加 6 個消融變體</code></pre>
+  <p>若要一次跑完全部，加上 <span class="code">--out</span> 以免覆蓋現有的 <span class="code">gcn_ablation_results.csv</span>：</p>
+  <pre><code>uv run python -m gcn_ablation --which all --sets set1 set2 --seeds 3 --epochs 200 --patience 25 --out all_results.csv</code></pre>
+
+  <p>常用參數</p>
+  <table>
+    <thead><tr><th>參數</th><th>預設</th><th>說明</th></tr></thead>
+    <tbody>
+    <tr><td><span class="code">--which</span></td><td>all</td><td>refs、gcn 或 all</td></tr>
+    <tr><td><span class="code">--sets</span></td><td>set1 set2</td><td>可只跑一個，例如 <span class="code">--sets set2</span></td></tr>
+    <tr><td><span class="code">--seeds</span></td><td>3</td><td>隨機種子數</td></tr>
+    <tr><td><span class="code">--epochs</span></td><td>60</td><td>訓練輪次上限</td></tr>
+    <tr><td><span class="code">--patience</span></td><td>10</td><td>提早停止等待輪次</td></tr>
+    <tr><td><span class="code">--lr</span></td><td>1e-3</td><td>學習率</td></tr>
+    <tr><td><span class="code">--device</span></td><td>自動</td><td>有 GPU 會自動使用，也可指定 cpu</td></tr>
+    <tr><td><span class="code">--out</span></td><td>依 --which</td><td>結果 CSV 檔名</td></tr>
+    <tr><td><span class="code">--feat_csv</span></td><td>graph_features.csv</td><td>圖統計特徵的快取</td></tr>
+    </tbody>
+  </table>
 </section>
 
 <section id="team">
