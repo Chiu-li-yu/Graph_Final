@@ -422,11 +422,11 @@
     <thead><tr><th>設定</th><th>假設</th><th>預期</th></tr></thead>
     <tbody>
       <tr><td class="code">remove inverter info</td><td>保留 AIG 的反相邊有助於預測</td><td>移除後表現變差</td></tr>
-      <tr><td class="code">direction=undirected</td><td>電路的訊號方向對預測不重要</td><td>移除後表現變差</td></tr>
+      <tr><td class="code">direction=undirected</td><td>電路的訊號方向對預測不重要</td><td>表現不比看輸入的 base 差</td></tr>
       <tr><td class="code">direction=bidir</td><td>電路的輸入和輸出對預測都有影響</td><td>表現優於只看輸入的 base</td></tr>
-      <tr><td class="code">pool=max</td><td>預測主要取決於最極端的局部結構</td><td></td></tr>
-      <tr><td class="code">pool=mean</td><td>重要的是整體平均樣貌</td><td></td></tr>
-      <tr><td class="code">pool=sum</td><td>電路大小本身就是重要資訊</td><td></td></tr>
+      <tr><td class="code">pool=max</td><td>預測主要取決於最極端的局部結構</td><td>表現較其他彙整方式好</td></tr>
+      <tr><td class="code">pool=mean</td><td>重要的是整體平均樣貌</td><td>表現較其他彙整方式好</td></tr>
+      <tr><td class="code">pool=sum</td><td>電路大小本身就是重要資訊</td><td>表現較其他彙整方式好</td></tr>
     </tbody>
   </table>
   </div>
@@ -434,11 +434,11 @@
   <h3>評估方式</h3>
   <ul>
     <li><b>Set1（未見配方）</b>：預測沒看過的新配方對最終邏輯閘數的影響。</li>
-    <li><b>Set2（未見電路）</b>：模型能否把學到的東西推廣到完全沒見過的電路，也就是圖結構資訊是否真的有幫助。</li>
-    <li><b>test_mse</b>：預測值和真實值的均方誤差，越低越好。<span class="todo">〔待確認：預測目標是原始閘數、取 log 或標準化後的值〕</span></li>
+    <li><b>Set2（未見電路）</b>：模型能否把學到的東西推廣到完全沒見過的電路。</li>
+    <li><b>test_mse</b>：測試集上，預測的 z-score 與真實 z-score 的均方誤差，越低越好。</li>
     <li><b>Spearman</b>：預測排名和真實排名的一致程度，越高越好。</li>
-    <li><b>gap10、gap50</b>：<span class="todo">〔待確認：只能實際合成 10 組／50 組配方時，依模型挑出的最佳配方和真正最佳配方的差距？單位與算法〕</span>越低越好。</li>
-    <li>表中的 mean 和 std：<span class="todo">〔待確認：幾個隨機種子的平均與標準差〕</span></li>
+    <li><b>gap10、gap50</b>：對每個測試電路，依模型預測挑出最好的 10（或 50）個配方，實際查看它們的真實結果並取最好的一個，再減去該電路測試集中的真正最佳值，最後對電路取平均。單位是 z-score，越低越好。</li>
+    <li>表中的 mean 和 std：3 個隨機種子（0、1、2）的平均與樣本標準差</li>
   </ul>
 
   <h3>實驗結果</h3>
@@ -447,7 +447,7 @@
     <div id="fig-ablation" class="chart" role="img" aria-label="Set1 與 Set2 兩種切分下，各消融設定的 Spearman 點圖與誤差線"></div>
     <figcaption>點越靠右越好，橫線是標準差，直線是 base 的位置。</figcaption>
   </figure>
-  <p class="todo">〔待確認：「僅使用配方」與「配方加手工圖特徵」兩個基準模型的結果，有這兩列才能看出圖結構本身是否有幫助〕</p>
+  <p class="todo"></p>
   <div class="table-wrap">
   <table class="results">
     <caption>Set1（未見配方）</caption>
@@ -460,6 +460,8 @@
       <tr><td>pool=max</td><td class="num">0.623 ± 0.005</td><td class="num">0.602 ± 0.003</td><td class="num">0.432 ± 0.043</td><td class="num">0.093 ± 0.019</td></tr>
       <tr><td>pool=mean</td><td class="num">0.676 ± 0.007</td><td class="num">0.561 ± 0.005</td><td class="num">0.452 ± 0.033</td><td class="num">0.112 ± 0.004</td></tr>
       <tr><td>pool=sum</td><td class="num">0.791 ± 0.134</td><td class="num">0.431 ± 0.134</td><td class="num">0.512 ± 0.041</td><td class="num">0.180 ± 0.090</td></tr>
+      <tr class="strong"><td>僅配方</td><td class="num">0.907 ± 0.025</td><td class="num">0.308 ± 0.028</td><td class="num">0.549 ± 0.047</td><td class="num">0.236 ± 0.080</td></tr>
+      <tr class="strong"><td>配方加手工圖特徵</td><td class="num">0.641 ± 0.047</td><td class="num">0.602 ± 0.031</td><td class="num">0.398 ± 0.049</td><td class="num">0.125 ± 0.054</td></tr>
     </tbody>
   </table>
   </div>
@@ -475,6 +477,8 @@
       <tr><td>pool=max</td><td class="num">0.712 ± 0.050</td><td class="num">0.448 ± 0.046</td><td class="num">0.661 ± 0.052</td><td class="num">0.390 ± 0.050</td></tr>
       <tr><td>pool=mean</td><td class="num">0.773 ± 0.041</td><td class="num">0.421 ± 0.040</td><td class="num">0.622 ± 0.016</td><td class="num">0.293 ± 0.083</td></tr>
       <tr><td>pool=sum</td><td class="num">0.912 ± 0.272</td><td class="num">0.373 ± 0.086</td><td class="num">0.647 ± 0.120</td><td class="num">0.338 ± 0.029</td></tr>
+      <tr class="strong"><td>僅配方</td><td class="num">0.695 ± 0.013</td><td class="num">0.484 ± 0.012</td><td class="num">0.498 ± 0.057</td><td class="num">0.332 ± 0.019</td></tr>
+      <tr class="strong"><td>配方加手工圖特徵</td><td class="num">0.805 ± 0.022</td><td class="num">0.407 ± 0.036</td><td class="num">0.765 ± 0.214</td><td class="num">0.377 ± 0.106</td></tr>
     </tbody>
   </table>
   </div>
@@ -482,7 +486,9 @@
   <h3>小結</h3>
   <ul>
     <li>在未見配方下，保留反相資訊、並以獨立權重同時聚合正反向鄰居（bidir），能穩定改善預測；只用 mean 彙整較差。</li>
+    <li>在未見配方下，圖資訊相對僅配方有大幅改善，GCN與手工特徵相當。</li>
     <li>在未見電路下，移除反相資訊會造成明顯的退步。</li>
+    <li>在未見電路下，圖資訊沒有帶來可辨識的改善，手工特徵反而變差。</li>
     <li>pool=sum 在兩種切分下都最差，而且標準差很大，代表直接把節點加總、讓電路大小主導，反而不利預測。</li>
   </ul>
 </section>
@@ -513,7 +519,9 @@
     <li><b>只看 AND 閘數。</b>第一部分只用 AND 閘數判斷配方好壞，沒有考慮延遲（delay）或深度；換成其他指標，結論可能不同。</li>
     <li><b>只在 1500 組配方中比較。</b>每組配方有 20 步、每步 7 種選擇，所有可能的配方遠多於 1500 組，「最好的配方」只是這 1500 組裡最好的。</li>
     <li><b>沒找到不等於不存在。</b>H4 的特徵是整個電路的平均值，但操作是一小塊一小塊作用的，局部差異可能被平均抹平；固定 20 步的配方中，操作之間也會互相影響。更細的、看局部結構的分析，留待未來在更多電路上進行。</li>
-    <li><span class="todo">〔待確認：第二部分的限制〕</span></li>
+    <li><b>gap 在兩個資料集不能互相比較。</b>set1 每個電路的候選池是 500 個配方，set2 是 1500 個，候選越多，最佳值越極端，gap 的意義也不同。同一個資料集內比較不同設定才有意義。</li>
+    <li><b>gap 只在測試集的候選裡找最佳。</b></li>
+    <li><b>std 只反映訓練的隨機性。</b>資料切分是固定的，所以不包含「換一批電路」的變異。3 個 seed 也偏少，std 本身不穩。</li>
   </ul>
 </section>
 
@@ -534,7 +542,36 @@ uv run python -m experiments.failure               # 失敗分析與理想鄰居
 uv run python -m experiments.export_site           # 匯出網頁資料
 node site/check.mjs                                # 確認網頁的計算和實驗程式一致</code></pre>
   <p>正式測試只執行一次，結果保存在 <span class="code">results/confirm_ext/summary.json</span>；這個檔案存在時，<span class="code">confirm_ext --run</span> 會拒絕重跑。先導實驗與 H4 的程式是 <span class="code">pilot_a</span>、<span class="code">pilot_b</span>、<span class="code">followup</span>、<span class="code">op_effects</span> 和 <span class="code">validate_ext</span>，執行方式相同。</p>
-  <p class="todo">〔待確認：第二部分的程式路徑與執行指令〕</p>
+  <hr>
+  <p>第二部份的實驗依下列順序進行。</p>
+  <p>查資料與圖處理，看到最後輸出 <span class="code">ALL PASSED</span>，就表示資料格式與圖前處理沒問題：</p>
+  <pre><code>uv run python -m test_gcn_logic --root openabc_data</code></pre>
+  <p>GBM 實驗，會同時產生 <span class="code">graph_features.csv</span>，NN 基準也會讀它：</p>
+  <pre><code>uv run python -m openabc_experiments --root openabc_data                       # 僅配方、配方加電路 id、配方加圖特徵、分組消融
+uv run python -m openabc_experiments --root openabc_data --save_pred pred_gbm  # 另外存預測，供各電路分析</code></pre>
+  <p>NN 實驗，先用 1 個 seed 小測，確認流程跑得通（只有 1 個 seed，std 欄顯示 NaN 是正常的）：</p>
+  <pre><code>uv run python -m gcn_ablation --which refs --sets set2 --seeds 1 --epochs 3</code></pre>
+  <p>正式執行依下列順序，結果分別寫入 <span class="code">ref_results.csv</span> 與 <span class="code">gcn_ablation_results.csv</span>：</p>
+  <pre><code>uv run python -m gcn_ablation --which refs --sets set1 set2 --seeds 3 --epochs 200 --patience 25   # 兩個基準：僅配方、配方加圖統計特徵
+uv run python -m gcn_ablation --which gcn  --sets set1 set2 --seeds 3 --epochs 200 --patience 25   # GCN 預設加 6 個消融變體</code></pre>
+  <p>若要一次跑完全部，加上 <span class="code">--out</span> 以免覆蓋現有的 <span class="code">gcn_ablation_results.csv</span>：</p>
+  <pre><code>uv run python -m gcn_ablation --which all --sets set1 set2 --seeds 3 --epochs 200 --patience 25 --out all_results.csv</code></pre>
+
+  <p>常用參數</p>
+  <table>
+    <thead><tr><th>參數</th><th>預設</th><th>說明</th></tr></thead>
+    <tbody>
+    <tr><td><span class="code">--which</span></td><td>all</td><td>refs、gcn 或 all</td></tr>
+    <tr><td><span class="code">--sets</span></td><td>set1 set2</td><td>可只跑一個，例如 <span class="code">--sets set2</span></td></tr>
+    <tr><td><span class="code">--seeds</span></td><td>3</td><td>隨機種子數</td></tr>
+    <tr><td><span class="code">--epochs</span></td><td>60</td><td>訓練輪次上限</td></tr>
+    <tr><td><span class="code">--patience</span></td><td>10</td><td>提早停止等待輪次</td></tr>
+    <tr><td><span class="code">--lr</span></td><td>1e-3</td><td>學習率</td></tr>
+    <tr><td><span class="code">--device</span></td><td>自動</td><td>有 GPU 會自動使用，也可指定 cpu</td></tr>
+    <tr><td><span class="code">--out</span></td><td>依 --which</td><td>結果 CSV 檔名</td></tr>
+    <tr><td><span class="code">--feat_csv</span></td><td>graph_features.csv</td><td>圖統計特徵的快取</td></tr>
+    </tbody>
+  </table>
 </section>
 
 <section id="team">
