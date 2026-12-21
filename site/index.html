@@ -9,6 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- MiSans TC 缺「係彙／？」，只為這幾個字載入 Noto Sans TC；以後又有字掉字體，就把它加進 text= 參數 -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&text=%E4%BF%82%E5%BD%99%EF%BC%8F%EF%BC%9F&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
@@ -89,7 +91,7 @@
     <li><b>第一部分，不靠學習。</b>用 WL 演算法比較兩張圖有多像，找出和新電路最像的幾個已知電路，參考它們偏好的配方來做推薦。</li>
     <li><b>第二部分，靠學習。</b>讓圖神經網路（關係式 GCN）直接從圖中學出特徵，預測一組配方套用後會剩下多少邏輯閘，並比較圖的哪些資訊對預測真正有幫助。</li>
   </ul>
-  <p>這兩種方式其實是同一件事的兩端。GCN 這類一層一層向鄰居收集訊息的模型，分辨兩張圖的能力最多和 WL 一樣 [6]，所以第一部分可以看成「規則固定的 WL」，第二部分則是「可以從資料學習的 WL」。</p>
+  <p>這兩種方式其實是同一件事的兩種嘗試方法。GCN 這類一層一層向鄰居收集訊息的模型，分辨兩張圖的能力最多和 WL 一樣 [6]，所以第一部分可以看成「規則固定的 WL」，第二部分則是「可以從資料學習的 WL」：兩者都是讓每個節點反覆收集鄰居的資訊，差別在於 WL 整理資訊的規則是事先定好的，GCN 則從資料中學出怎麼整理最有利於預測。</p>
 </section>
 
 <section id="data">
@@ -116,7 +118,7 @@
   <div class="split">
     <div>
       <p><b>MFFC</b>（最大無扇出錐）是指拿掉某個閘之後，會跟著變得沒有用處的所有閘。右圖中，輸出一定要經過 n3，n1 和 n2 的訊號最後也都只能流到 n3，所以一旦拿掉 n3，n1 和 n2 就沒有存在的意義，n3 的 MFFC 就是 {n1, n2, n3}。圖論上，這種「所有路徑都必須經過某個節點」的關係稱為後支配（post-dominance），可以用後支配樹一次找出所有 MFFC。rf 正是利用這一點：替換一整塊 MFFC 時，原本塊內的閘都可以刪掉。</p>
-      <p><b>4-cut</b> 是一組最多 4 個節點，只要知道它們的值就能決定某個節點的值。換句話說，這些節點把該節點和圖的其他部分「切開」了。一個節點的 4-cut 越多，rw 能嘗試替換的方式就越多。</p>
+      <p><b>4-cut</b> 是一組最多 4 個節點，從電路輸入走到某個節點的每一條路，都一定會經過其中至少一個。所以只要知道這組節點的值，就能算出該節點的值，不必再往更前面看，就像把該節點和圖的其他部分「切開」了。以右圖的 n3 為例，{a, b}、{a, n1}、{n1, n2} 都是它的 4-cut：知道 n1 和 n2，就能直接算出 n3。rw 會把「4-cut 到該節點」之間的那一小塊，換成閘數更少、功能相同的結構；因為輸入最多只有 4 個，可能的功能種類有限，最好的小結構都能事先算好。一個節點的 4-cut 越多，rw 能嘗試替換的方式就越多。</p>
     </div>
     <figure class="sheet diagram">
       <svg viewBox="0 0 320 210" role="img" aria-label="MFFC 示意圖：輸入 a、b 經過 n1、n2 到 n3 再到輸出，n1、n2、n3 構成 n3 的 MFFC">
@@ -136,7 +138,7 @@
         <circle class="d-and" cx="250" cy="112" r="15"/><text class="d-lbl" x="250" y="116" text-anchor="middle">n3</text>
         <text class="d-note" x="312" y="104" text-anchor="end">輸出</text>
       </svg>
-      <figcaption>圓圈是 AND 閘，訊號由左往右流。框起來的三個閘是 n3 的 MFFC。</figcaption>
+      <figcaption>圓圈是 AND 閘，訊號由左往右流。框起來的三個閘是 n3 的 MFFC；{a, b}、{a, n1}、{n1, n2} 則是 n3 的 4-cut。</figcaption>
     </figure>
   </div>
 
@@ -151,7 +153,7 @@
     </tbody>
   </table>
   </div>
-  <p>xbar 被排除，是因為它用 1500 組配方合成後的 AND 閘數全部相同（10,512 個），配方之間沒有好壞可言。</p>
+  <p>xbar（新電路中的其中一個）被排除，是因為它用 1500 組配方合成後的 AND 閘數全部相同，配方之間沒有好壞可言。</p>
 
   <h3>怎麼判斷好壞</h3>
   <div class="table-wrap">
@@ -171,7 +173,7 @@
 <section id="part1">
   <h2>第一部分：用圖相似度推薦配方</h2>
   <p>這部分想回答：兩個電路的圖長得像，它們喜歡的配方是不是也像？如果是，遇到一個新電路時，就可以找出和它最像的幾個已知電路，用它們的經驗來推薦。我們分三步進行：先用 WL 算出每兩個電路的圖有多像；再檢查圖越像的電路，偏好的配方是不是也越像；最後讓新電路參考最像的幾個電路做推薦，看表現如何。</p>
-  <p>先導實驗比較過幾種判斷圖相似的方式，包括整體統計（節點數、深度、反相比例）、扇出分布、層級分布和 WL，其中 WL 和配方偏好的相關最高，所以主線以 WL 為主角，其他方式當作對照。</p>
+  <p>在正式實驗之前，我們先在 27 個課程電路上做了一輪小規模的探索，稱為先導實驗，目的是挑選方法、決定研究方向。先導實驗比較過幾種判斷圖相似的方式，包括整體統計（節點數、深度、反相比例）、扇出分布、層級分布和 WL，其中 WL 和配方偏好的相關最高，所以主線以 WL 為主角，其他方式當作對照。</p>
 
   <section id="pref">
     <h3>判斷電路偏好</h3>
@@ -198,7 +200,7 @@
         </tbody>
       </table>
     </div>
-    <p>左表可以看到，S1 對三個電路都不錯，S4 則都很差。這種「大家都覺得好」的部分，對推薦沒有幫助，因為不管參考誰都會推薦 S1。如果把電路想成人、配方想成食物，A、B、C 都喜歡炸雞，但我們更想知道的是：有沒有人特別愛吃苦瓜，而且和他口味相同的人也愛？</p>
+    <p>左表可以看到，S1 對三個電路都不錯，S4 則都很差。這種「大家都覺得好」的部分，對推薦沒有幫助，因為不管參考誰都會推薦 S1。如果把電路想成人、配方想成食物，A、B、C 都喜歡炸雞，但我們更想知道的是：有沒有人特別愛吃苦瓜，而且和他口味相同的人也喜歡？</p>
     <p>所以我們再算出右表的<b>專屬偏好</b>：每個電路的 z 分數，減去其他電路在同一組配方上的平均。以電路 A 的 S1 為例，B 和 C 的平均是 (−1.0 − 1.3) ÷ 2 = −1.15，A 是 −1.2，差 −0.05。負數代表 A 比其他電路更偏好 S1。算完整張表就會發現，A 特別喜歡 S2、特別不喜歡 S3，C 也是如此，兩者口味相近。</p>
     <p>每個電路的偏好有多少是和大眾共通的，可以用 R² 衡量：把電路自己的 z 分數和「其他電路的平均」做相關，再取平方。R² = 0.8 代表這個電路有八成的好壞判斷和大眾一致，只有兩成是它專屬的。</p>
     <figure class="sheet wide">
@@ -348,7 +350,7 @@
   <section id="ideal">
     <h3>大眾最佳與理論最佳的差距</h3>
     <p>混合推薦沒有贏過大眾最佳，原因可能有兩種：一是挑鄰居的方法不對，那就應該繼續找更好的相似度；二是就算鄰居挑對了，也贏不了大眾最佳，那再好的相似度也沒有用。</p>
-    <p>為了分辨這兩種情況，我們做了一個現實中不可能做到的實驗：挑鄰居時不看圖結構，而是直接用新電路真正的專屬偏好，找出口味最像的電路當鄰居。這就像新同學來到班上，我們事先就知道他喜歡吃什麼，再找口味最像的同學替他推薦。這組「理想鄰居」分成兩種：一種用全部 1500 組配方比較口味，另一種只用大眾排名前 10% 的 150 組。α 一樣用前面「只用其他 26 個電路挑」的方式決定。</p>
+    <p>為了分辨這兩種情況，我們做了一個現實中不可能做到的實驗：挑鄰居時不看圖結構，而是直接用新電路真正的專屬偏好，找出口味最像的電路當鄰居。拿前面的食物比喻來說，這就像新同學來到班上，我們事先就知道他喜歡吃什麼，再找口味最像的同學替他推薦。這組「理想鄰居」分成兩種：一種用全部 1500 組配方比較口味，另一種只用大眾排名前 10% 的 150 組。α 一樣用前面「只用其他 26 個電路挑」的方式決定。</p>
     <figure class="sheet wide">
       <div class="sheet-head"><span>四種挑鄰居方式的平均 regret</span><span class="num">27 個課程電路</span></div>
       <div id="fig-ideal" class="chart" role="img" aria-label="大眾最佳、WL 鄰居與兩種理想鄰居的平均 regret 橫條圖"></div>
@@ -445,9 +447,8 @@
   <figure class="sheet wide">
     <div class="sheet-head"><span>各設定的 Spearman</span><span class="num">平均 ± 標準差</span></div>
     <div id="fig-ablation" class="chart" role="img" aria-label="Set1 與 Set2 兩種切分下，各消融設定的 Spearman 點圖與誤差線"></div>
-    <figcaption>點越靠右越好，橫線是標準差，直線是 base 的位置。</figcaption>
+    <figcaption>點越靠右越好，橫線是標準差。黑色虛線是 base 的位置，青色直線是「僅配方」的位置；點落在青線左邊，代表比完全不看電路還差。</figcaption>
   </figure>
-  <p class="todo"></p>
   <div class="table-wrap">
   <table class="results">
     <caption>Set1（未見配方）</caption>
@@ -477,7 +478,7 @@
       <tr><td>pool=max</td><td class="num">0.712 ± 0.050</td><td class="num">0.448 ± 0.046</td><td class="num">0.661 ± 0.052</td><td class="num">0.390 ± 0.050</td></tr>
       <tr><td>pool=mean</td><td class="num">0.773 ± 0.041</td><td class="num">0.421 ± 0.040</td><td class="num">0.622 ± 0.016</td><td class="num">0.293 ± 0.083</td></tr>
       <tr><td>pool=sum</td><td class="num">0.912 ± 0.272</td><td class="num">0.373 ± 0.086</td><td class="num">0.647 ± 0.120</td><td class="num">0.338 ± 0.029</td></tr>
-      <tr class="strong"><td>僅配方</td><td class="num">0.695 ± 0.013</td><td class="num">0.484 ± 0.012</td><td class="num">0.498 ± 0.057</td><td class="num">0.332 ± 0.019</td></tr>
+      <tr class="strong"><td>僅配方</td><td class="num">0.695 ± 0.013</td><td class="num">0.484 ± 0.012</td><td class="num">0.498 ± 0.057</td><td class="num">0.328 ± 0.025</td></tr>
       <tr class="strong"><td>配方加手工圖特徵</td><td class="num">0.805 ± 0.022</td><td class="num">0.407 ± 0.036</td><td class="num">0.765 ± 0.214</td><td class="num">0.377 ± 0.106</td></tr>
     </tbody>
   </table>
@@ -486,9 +487,9 @@
   <h3>小結</h3>
   <ul>
     <li>在未見配方下，保留反相資訊、並以獨立權重同時聚合正反向鄰居（bidir），能穩定改善預測；只用 mean 彙整較差。</li>
-    <li>在未見配方下，圖資訊相對僅配方有大幅改善，GCN與手工特徵相當。</li>
-    <li>在未見電路下，移除反相資訊會造成明顯的退步。</li>
-    <li>在未見電路下，圖資訊沒有帶來可辨識的改善，手工特徵反而變差。</li>
+    <li>在未見配方下，加入圖資訊讓 Spearman 從僅配方的 0.308 提高到約 0.6，GCN 與手工特徵的效果相當。</li>
+    <li>在未見電路下，和 GCN base 相比，移除反相資訊會造成明顯的退步。</li>
+    <li>但在未見電路下，沒有任何一個加入圖資訊的設定穩定贏過僅配方（Spearman 0.484）：GCN base 是 0.454，手工特徵只有 0.407。也就是說，模型從訓練電路學到的圖資訊，搬到沒見過的電路上就幫不上忙。</li>
     <li>pool=sum 在兩種切分下都最差，而且標準差很大，代表直接把節點加總、讓電路大小主導，反而不利預測。</li>
   </ul>
 </section>
@@ -504,11 +505,11 @@
       <tr><td>H2：參考相似電路推薦，能贏過大眾最佳</td><td>不成立。新電路上 3 勝 3 敗 8 平手，差距小於實用門檻；即使用理想鄰居，也只進步 0.075 個百分點。</td></tr>
       <tr><td>H3：WL 抓到的不只是電路大小</td><td>成立。扣掉大小的影響後，相關從 0.100 變成 0.096，幾乎沒變。</td></tr>
       <tr><td>H4：圖結構能解釋個別操作的效果</td><td>沒有找到支持的證據。三個事先寫好的猜測都不成立，探索時發現的關係在新電路上也不成立。</td></tr>
-      <tr><td>第二部分：圖的哪些資訊有助於預測</td><td>移除反相資訊後，兩種切分下的 MSE 和 Spearman 都變差，在未見電路上尤其明顯；彙整方式中 sum 最差。</td></tr>
+      <tr><td>第二部分：圖的哪些資訊有助於預測</td><td>在沒見過的配方上，加入圖資訊讓 Spearman 從 0.31 提高到約 0.6；但在沒見過的電路上，沒有任何加入圖資訊的設定穩定贏過只看配方（0.48）。GCN 的各種設定之間，移除反相資訊會變差，彙整方式中 sum 最差。</td></tr>
     </tbody>
   </table>
   </div>
-  <p>對大部分電路而言，好的配方大致就是固定那幾組，所以直接推薦大眾最佳就已經很接近最好，難以超越。圖結構裡確實藏著一點和偏好有關的資訊，而且不是單純的大小，但這點資訊太弱，加上電路數量少，不足以讓推薦變得更好。</p>
+  <p>對大部分電路而言，好的配方大致就是固定那幾組，所以直接推薦大眾最佳就已經很接近最好，難以超越。圖結構裡確實藏著一點和偏好有關的資訊，而且不是單純的大小，但這點資訊太弱，加上電路數量少，不足以讓推薦變得更好。第二部分的結果也指向同一件事：對見過的電路，圖資訊能幫模型分辨不同電路；換成沒見過的電路，圖資訊就幫不上忙了。</p>
 </section>
 
 <section id="limits">
@@ -520,7 +521,7 @@
     <li><b>只在 1500 組配方中比較。</b>每組配方有 20 步、每步 7 種選擇，所有可能的配方遠多於 1500 組，「最好的配方」只是這 1500 組裡最好的。</li>
     <li><b>沒找到不等於不存在。</b>H4 的特徵是整個電路的平均值，但操作是一小塊一小塊作用的，局部差異可能被平均抹平；固定 20 步的配方中，操作之間也會互相影響。更細的、看局部結構的分析，留待未來在更多電路上進行。</li>
     <li><b>gap 在兩個資料集不能互相比較。</b>set1 每個電路的候選池是 500 個配方，set2 是 1500 個，候選越多，最佳值越極端，gap 的意義也不同。同一個資料集內比較不同設定才有意義。</li>
-    <li><b>gap 只在測試集的候選裡找最佳。</b></li>
+    <li><b>gap 只在測試集的候選裡找最佳。</b>真正最好的配方可能不在測試集中，所以 gap 衡量的是離測試集裡的最佳有多遠，而不是離所有配方中的最佳有多遠。</li>
     <li><b>std 只反映訓練的隨機性。</b>資料切分是固定的，所以不包含「換一批電路」的變異。3 個 seed 也偏少，std 本身不穩。</li>
   </ul>
 </section>
@@ -543,7 +544,7 @@ uv run python -m experiments.export_site           # 匯出網頁資料
 node site/check.mjs                                # 確認網頁的計算和實驗程式一致</code></pre>
   <p>正式測試只執行一次，結果保存在 <span class="code">results/confirm_ext/summary.json</span>；這個檔案存在時，<span class="code">confirm_ext --run</span> 會拒絕重跑。先導實驗與 H4 的程式是 <span class="code">pilot_a</span>、<span class="code">pilot_b</span>、<span class="code">followup</span>、<span class="code">op_effects</span> 和 <span class="code">validate_ext</span>，執行方式相同。</p>
   <hr>
-  <p>第二部份的實驗依下列順序進行。</p>
+  <p>第二部分的實驗依下列順序進行。</p>
   <p>查資料與圖處理，看到最後輸出 <span class="code">ALL PASSED</span>，就表示資料格式與圖前處理沒問題：</p>
   <pre><code>uv run python -m test_gcn_logic --root openabc_data</code></pre>
   <p>GBM 實驗，會同時產生 <span class="code">graph_features.csv</span>，NN 基準也會讀它：</p>
@@ -558,6 +559,7 @@ uv run python -m gcn_ablation --which gcn  --sets set1 set2 --seeds 3 --epochs 2
   <pre><code>uv run python -m gcn_ablation --which all --sets set1 set2 --seeds 3 --epochs 200 --patience 25 --out all_results.csv</code></pre>
 
   <p>常用參數</p>
+  <div class="table-wrap">
   <table>
     <thead><tr><th>參數</th><th>預設</th><th>說明</th></tr></thead>
     <tbody>
@@ -572,6 +574,7 @@ uv run python -m gcn_ablation --which gcn  --sets set1 set2 --seeds 3 --epochs 2
     <tr><td><span class="code">--feat_csv</span></td><td>graph_features.csv</td><td>圖統計特徵的快取</td></tr>
     </tbody>
   </table>
+  </div>
 </section>
 
 <section id="team">
@@ -581,7 +584,7 @@ uv run python -m gcn_ablation --which gcn  --sets set1 set2 --seeds 3 --epochs 2
     <thead><tr><th>成員</th><th>負責</th></tr></thead>
     <tbody>
       <tr><td>黃獻毅（組長）</td><td><span class="todo">〔待填〕</span></td></tr>
-      <tr><td>邱立宇</td><td><span class="todo">〔待填〕</span></td></tr>
+      <tr><td>邱立宇</td><td><span class="todo"> 第一階段實驗與報告</span></td></tr>
       <tr><td>王俞捷</td><td><span class="todo">〔待填〕</span></td></tr>
     </tbody>
   </table>

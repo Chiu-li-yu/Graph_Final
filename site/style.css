@@ -138,6 +138,7 @@ ol.refs a { overflow-wrap: anywhere; }
 .chart .pt-ab { fill: var(--color-series-2); }
 .chart .pt-base { fill: var(--color-ink); }
 .chart .ref { stroke: var(--color-ink); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart .ref-recipe { stroke: var(--color-series-4); stroke-width: 1.5; }
 .chart .val { font-family: var(--font-outlier); font-size: 11px; fill: var(--color-ink-2); }
 
 /* simulator */

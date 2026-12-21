@@ -140,10 +140,10 @@ heatmap($('fig-heat-res'), res.res27, res.order27, res.course);
 
 // 圖 7：第二部分的 Spearman(數字來自組員的實驗表)
 {
-  const cfg = ['base', 'remove inverter info', 'direction=undirected', 'direction=bidir', 'pool=max', 'pool=mean', 'pool=sum'];
+  const cfg = ['base', 'remove inverter info', 'direction=undirected', 'direction=bidir', 'pool=max', 'pool=mean', 'pool=sum', '僅配方', '配方加手工圖特徵'];
   const sets = {
-    'Set1（未見配方）': [[0.598, 0.008], [0.543, 0.010], [0.584, 0.020], [0.621, 0.009], [0.602, 0.003], [0.561, 0.005], [0.431, 0.134]],
-    'Set2（未見電路）': [[0.454, 0.036], [0.393, 0.004], [0.464, 0.026], [0.456, 0.027], [0.448, 0.046], [0.421, 0.040], [0.373, 0.086]],
+    'Set1（未見配方）': [[0.598, 0.008], [0.543, 0.010], [0.584, 0.020], [0.621, 0.009], [0.602, 0.003], [0.561, 0.005], [0.431, 0.134], [0.308, 0.028], [0.602, 0.031]],
+    'Set2（未見電路）': [[0.454, 0.036], [0.393, 0.004], [0.464, 0.026], [0.456, 0.027], [0.448, 0.046], [0.421, 0.040], [0.373, 0.086], [0.484, 0.012], [0.407, 0.036]],
   };
   const W = 760, rowH = 26, nameW = 160, colW = (W - nameW) / 2, top = 30, H = top + cfg.length * rowH + 30, lo = 0.2, hi = 0.8;
   const svg = svgBox(W, H);
@@ -156,10 +156,12 @@ heatmap($('fig-heat-res'), res.res27, res.order27, res.course);
       svg.append(el('text', { x: x(v), y: H - 8, 'text-anchor': 'middle' }, v.toFixed(1)));
     }
     svg.append(el('line', { class: 'ref', x1: x(vals[0][0]), x2: x(vals[0][0]), y1: top - 4, y2: H - 24 }));
+    const rec = vals[cfg.indexOf('僅配方')][0];
+    svg.append(el('line', { class: 'ref-recipe', x1: x(rec), x2: x(rec), y1: top - 4, y2: H - 24 }));
     vals.forEach(([m, s], i) => {
       const cy = top + i * rowH + rowH / 2;
       svg.append(el('line', { class: 'err', x1: x(Math.max(lo, m - s)), x2: x(Math.min(hi, m + s)), y1: cy, y2: cy }));
-      svg.append(el('circle', { class: i === 0 ? 'pt-base' : 'pt-ab', cx: x(m), cy, r: 4.5 }));
+      svg.append(el('circle', { class: i === 0 ? 'pt-base' : cfg[i] === '僅配方' ? 'pt-size' : cfg[i] === '配方加手工圖特徵' ? 'pt-global' : 'pt-ab', cx: x(m), cy, r: 4.5 }));
     });
   });
   $('fig-ablation').replaceChildren(svg);
