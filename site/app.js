@@ -68,7 +68,7 @@ function heatmap(box, M, order, names) {
   box.replaceChildren(svg);
 }
 
-const [data, res] = await Promise.all(['data/demo.json', 'data/results.json'].map((f) => fetch(f).then((r) => r.json())));
+const [data, res, encRes] = await Promise.all(['data/demo.json', 'data/results.json', 'data/encoders.json'].map((f) => fetch(f).then((r) => r.json())));
 const Z = zscores(data.Q);
 
 // hero：iir 的 1500 種配方，只畫分布
@@ -138,33 +138,127 @@ heatmap($('fig-heat-res'), res.res27, res.order27, res.course);
   ], { label: (v) => `${v.toFixed(3)}%`, rowH: 34, nameW: 200 });
 }
 
-// 圖 7：第二部分的 Spearman(數字來自組員的實驗表)
+// 圖 7：四種配方編碼器的結構示意（同一個配方由左往右；青色是編碼器看待順序的方式）
 {
-  const cfg = ['base', 'remove inverter info', 'direction=undirected', 'direction=bidir', 'pool=max', 'pool=mean', 'pool=sum', '僅配方', '配方加手工圖特徵'];
-  const sets = {
-    'Set1（未見配方）': [[0.598, 0.008], [0.543, 0.010], [0.584, 0.020], [0.621, 0.009], [0.602, 0.003], [0.561, 0.005], [0.431, 0.134], [0.308, 0.028], [0.602, 0.031]],
-    'Set2（未見電路）': [[0.454, 0.036], [0.393, 0.004], [0.464, 0.026], [0.456, 0.027], [0.448, 0.046], [0.421, 0.040], [0.373, 0.086], [0.484, 0.012], [0.407, 0.036]],
-  };
-  const W = 760, rowH = 26, nameW = 160, colW = (W - nameW) / 2, top = 30, H = top + cfg.length * rowH + 30, lo = 0.2, hi = 0.8;
+  const W = 760, top = 20, rowH = 80, H = top + 4 * rowH;
+  const recipe = [0, 3, 1, 5, 2, 6, 4, 1, 0, 3, 2, 5, 6, 1, 4, 0, 2, 3, 5, 1];   // 示意用的配方，數字是 7 種操作
+  const cw = 6, cg = 1, sx = 112, sw = recipe.length * (cw + cg) - cg;
+  const cellX = (j) => sx + j * (cw + cg);
+  const A = [278, 120], B = [424, 120], C = [570, 112], outX = 712;
   const svg = svgBox(W, H);
-  cfg.forEach((c, i) => svg.append(el('text', { class: 'name', x: nameW - 12, y: top + i * rowH + rowH / 2 + 4, 'text-anchor': 'end' }, c)));
-  Object.entries(sets).forEach(([title, vals], k) => {
-    const x0 = nameW + k * colW + 24, x1 = x0 + colW - 60, x = (v) => x0 + ((v - lo) / (hi - lo)) * (x1 - x0);
-    svg.append(el('text', { class: 'name', x: (x0 + x1) / 2, y: 14, 'text-anchor': 'middle' }, title));
-    for (let v = lo; v <= hi + 1e-9; v += 0.2) {
-      svg.append(el('line', { class: 'grid', x1: x(v), x2: x(v), y1: top - 4, y2: H - 24 }));
-      svg.append(el('text', { x: x(v), y: H - 8, 'text-anchor': 'middle' }, v.toFixed(1)));
-    }
-    svg.append(el('line', { class: 'ref', x1: x(vals[0][0]), x2: x(vals[0][0]), y1: top - 4, y2: H - 24 }));
-    const rec = vals[cfg.indexOf('僅配方')][0];
-    svg.append(el('line', { class: 'ref-recipe', x1: x(rec), x2: x(rec), y1: top - 4, y2: H - 24 }));
-    vals.forEach(([m, s], i) => {
-      const cy = top + i * rowH + rowH / 2;
-      svg.append(el('line', { class: 'err', x1: x(Math.max(lo, m - s)), x2: x(Math.min(hi, m + s)), y1: cy, y2: cy }));
-      svg.append(el('circle', { class: i === 0 ? 'pt-base' : cfg[i] === '僅配方' ? 'pt-size' : cfg[i] === '配方加手工圖特徵' ? 'pt-global' : 'pt-ab', cx: x(m), cy, r: 4.5 }));
-    });
+  const defs = el('defs');
+  const mk = el('marker', { id: 'enc-arrow', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: 'auto' });
+  mk.append(el('path', { class: 'd-head', d: 'M0,0 L8,4 L0,8 z' }));
+  defs.append(mk);
+  svg.append(defs);
+  const arrow = (x1, x2, y) => svg.append(el('line', { class: 'd-edge', x1, x2, y1: y, y2: y, 'marker-end': 'url(#enc-arrow)' }));
+  const text = (cls, x, y, t, anchor = 'middle') => svg.append(el('text', { class: cls, x, y, 'text-anchor': anchor }, t));
+  const box = ([x, w], cy, main, sub) => {
+    svg.append(el('rect', { class: 'd-box', x, y: cy - 20, width: w, height: 40, rx: 4 }));
+    text('d-lbl', x + w / 2, sub ? cy - 3 : cy + 4, main);
+    if (sub) text('d-note', x + w / 2, cy + 13, sub);
+  };
+  const strip = (cy) => {
+    recipe.forEach((op, j) => svg.append(el('rect', { class: 'd-tok', x: cellX(j), y: cy - 7, width: cw, height: 14, 'fill-opacity': (0.12 + 0.12 * op).toFixed(2) })));
+    arrow(sx + sw + 4, A[0] - 4, cy);
+  };
+
+  text('d-note', sx + sw / 2, 14, '配方（20 步）');
+  text('d-note', outX, 14, '輸出維度', 'start');
+  const rows = [
+    ['Transformer', (cy) => {
+      [2, 8, 13].forEach((j) => {   // 注意力：其他步都能連到這一步
+        const x0 = cellX(j) + cw / 2, x1 = cellX(18) + cw / 2, y = cy - 9;
+        svg.append(el('path', { class: 'd-attn', d: `M${x0},${y} Q${(x0 + x1) / 2},${y - 18} ${x1},${y}` }));
+      });
+      box(A, cy, '操作嵌入 64 維', '＋ 位置嵌入'); arrow(A[0] + A[1] + 4, B[0] - 4, cy);
+      box(B, cy, 'Transformer 層', '4 個注意力頭'); arrow(B[0] + B[1] + 4, C[0] - 4, cy);
+      box(C, cy, '平均 ‖ 最後一步'); arrow(C[0] + C[1] + 4, outX - 8, cy);
+      return '128';
+    }],
+    ['MLP', (cy) => {
+      box(A, cy, '操作嵌入 8 維'); arrow(A[0] + A[1] + 4, B[0] - 4, cy);
+      box(B, cy, '20 步接成 160 維'); arrow(B[0] + B[1] + 4, C[0] - 4, cy);
+      box(C, cy, '全連接', '128 → 64'); arrow(C[0] + C[1] + 4, outX - 8, cy);
+      return '64';
+    }],
+    ['CNN', (cy) => {
+      [[1, 2], [6, 3], [12, 4]].forEach(([j, n]) => {   // 卷積窗：一次看相鄰 2、3、4 步
+        const x0 = cellX(j), x1 = cellX(j + n) - cg, y = cy - 10;
+        svg.append(el('path', { class: 'd-win', d: `M${x0},${y} V${y - 6} H${x1} V${y}` }));
+        text('d-win-lbl', (x0 + x1) / 2, y - 9, `${n} 步`);
+      });
+      box(A, cy, '操作嵌入 3 維', '接成長度 60 的序列'); arrow(A[0] + A[1] + 4, B[0] - 4, cy);
+      [6, 9, 12].forEach((k, i) => {
+        svg.append(el('rect', { class: 'd-box', x: B[0], y: cy - 20 + i * 14, width: B[1], height: 12, rx: 3 }));
+        text('d-small', B[0] + B[1] / 2, cy - 20 + i * 14 + 9.5, `一維卷積，核寬 ${k}`);
+      });
+      arrow(B[0] + B[1] + 4, C[0] - 4, cy);
+      box(C, cy, '接起來', '19 + 18 + 17 維'); arrow(C[0] + C[1] + 4, outX - 8, cy);
+      return '54';
+    }],
+    ['Bag', (cy) => {
+      const counts = Array(7).fill(0);
+      recipe.forEach((op) => counts[op]++);
+      const mx = Math.max(...counts), bw = 10, bg = 5, bx = A[0] + (A[1] - (7 * bw + 6 * bg)) / 2;
+      svg.append(el('rect', { class: 'd-box', x: A[0], y: cy - 20, width: A[1], height: 40, rx: 4 }));
+      counts.forEach((c, i) => {
+        const h = (c / mx) * 16;
+        svg.append(el('rect', { class: 'd-bar', x: bx + i * (bw + bg), y: cy + 14 - h, width: bw, height: h }));
+      });
+      text('d-note', A[0] + A[1] / 2, cy - 7, '7 種操作的出現比例');
+      arrow(A[0] + A[1] + 4, B[0] - 4, cy);
+      box(B, cy, '全連接', '128 → 64'); arrow(B[0] + B[1] + 4, outX - 8, cy);
+      text('d-win-lbl', (C[0] + C[0] + C[1]) / 2, cy - 7, '沒有順序資訊');
+      return '64';
+    }],
+  ];
+  rows.forEach(([name, draw], i) => {
+    const cy = top + i * rowH + rowH / 2 + 4;
+    if (i) svg.append(el('line', { class: 'd-sep', x1: 0, x2: W, y1: top + i * rowH, y2: top + i * rowH }));
+    text('d-title', 0, cy + 4, name, 'start');
+    strip(cy);
+    text('d-out', outX, cy + 4, draw(cy), 'start');
   });
-  $('fig-ablation').replaceChildren(svg);
+  $('fig-encoders').replaceChildren(svg);
+}
+
+// 圖 8 與結果表：第二部分各設定的 Spearman，可切換配方編碼器（數字來自 exp3_encoder/export_site.py）
+{
+  const { configs: cfg, sets, encoders, metrics, results } = encRes;
+  const strong = new Set(['base', '僅配方', '配方加手工圖特徵']);
+  const ms = ([m, s]) => `${m.toFixed(3)} ± ${s.toFixed(3)}`;
+  const W = 760, rowH = 26, nameW = 160, colW = (W - nameW) / 2, top = 30, H = top + cfg.length * rowH + 30, lo = 0, hi = 0.8;
+
+  function draw(key) {
+    const svg = svgBox(W, H);
+    cfg.forEach((c, i) => svg.append(el('text', { class: 'name', x: nameW - 12, y: top + i * rowH + rowH / 2 + 4, 'text-anchor': 'end' }, c)));
+    sets.forEach(({ key: setKey, name: title }, k) => {
+      const vals = results[key][setKey].map((r) => r.spearman);
+      const x0 = nameW + k * colW + 24, x1 = x0 + colW - 60, x = (v) => x0 + ((v - lo) / (hi - lo)) * (x1 - x0);
+      svg.append(el('text', { class: 'name', x: (x0 + x1) / 2, y: 14, 'text-anchor': 'middle' }, title));
+      for (let v = lo; v <= hi + 1e-9; v += 0.2) {
+        svg.append(el('line', { class: 'grid', x1: x(v), x2: x(v), y1: top - 4, y2: H - 24 }));
+        svg.append(el('text', { x: x(v), y: H - 8, 'text-anchor': 'middle' }, v.toFixed(1)));
+      }
+      svg.append(el('line', { class: 'ref', x1: x(vals[0][0]), x2: x(vals[0][0]), y1: top - 4, y2: H - 24 }));
+      const rec = vals[cfg.indexOf('僅配方')][0];
+      svg.append(el('line', { class: 'ref-recipe', x1: x(rec), x2: x(rec), y1: top - 4, y2: H - 24 }));
+      vals.forEach(([m, s], i) => {
+        const cy = top + i * rowH + rowH / 2;
+        svg.append(el('line', { class: 'err', x1: x(Math.max(lo, m - s)), x2: x(Math.min(hi, m + s)), y1: cy, y2: cy }));
+        svg.append(el('circle', { class: i === 0 ? 'pt-base' : cfg[i] === '僅配方' ? 'pt-size' : cfg[i] === '配方加手工圖特徵' ? 'pt-global' : 'pt-ab', cx: x(m), cy, r: 4.5 }));
+      });
+      $(`abl-${setKey}`).innerHTML = results[key][setKey].map((r, i) =>
+        `<tr${strong.has(cfg[i]) ? ' class="strong"' : ''}><td>${cfg[i]}</td>${metrics.map((m) => `<td class="num">${ms(r[m])}</td>`).join('')}</tr>`).join('');
+    });
+    $('fig-ablation').replaceChildren(svg);
+    $('abl-enc').textContent = encoders.find((e) => e.key === key).name;
+  }
+
+  const tabs = $('enc-tabs');
+  tabs.addEventListener('change', (e) => draw(e.target.value));
+  draw(tabs.querySelector('input:checked').value);
 }
 
 // 推薦模擬器

@@ -143,6 +143,22 @@ ol.refs a { overflow-wrap: anywhere; }
 
 /* simulator */
 .sim { margin-top: var(--space-xl); }
+
+/* part 2: recipe-encoder tabs above the ablation chart */
+.enc-tabs { margin-top: var(--space-lg); align-items: flex-start; }
+.enc-tabs + .sheet { margin-top: var(--space-md); }
+.enc-diagram { margin-top: var(--space-sm); }
+.enc-diagram svg { width: 100%; height: auto; }
+.d-box { fill: var(--color-sheet); stroke: var(--color-ink); stroke-width: 1.5; }
+.d-tok { fill: var(--color-ink); }
+.d-bar { fill: var(--color-ink-2); }
+.d-head { fill: var(--color-rule-2); }
+.d-sep { stroke: var(--color-rule); stroke-width: 1; }
+.d-attn, .d-win { fill: none; stroke: var(--color-series-4); stroke-width: 1.5; }
+.d-win-lbl { font: 500 11px var(--font-body); fill: var(--color-series-4); }
+.d-title { font: 600 13px var(--font-display); fill: var(--color-ink); }
+.d-small { font: 400 10.5px var(--font-body); fill: var(--color-ink); }
+.d-out { font: 500 13px var(--font-outlier); fill: var(--color-ink); }
 .sim-controls { display: flex; flex-wrap: wrap; gap: var(--space-md) var(--space-xl); align-items: flex-end; padding-bottom: var(--space-lg); border-bottom: var(--rule-hair) solid var(--color-rule); }
 .field { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0; padding: 0; border: 0; font-size: var(--text-sm); }
 .field > span, .field legend { color: var(--color-muted); padding: 0; }

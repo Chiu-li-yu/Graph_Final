@@ -441,56 +441,94 @@
     <li><b>Spearman</b>：預測排名和真實排名的一致程度，越高越好。</li>
     <li><b>gap10、gap50</b>：對每個測試電路，依模型預測挑出最好的 10（或 50）個配方，實際查看它們的真實結果並取最好的一個，再減去該電路測試集中的真正最佳值，最後對電路取平均。單位是 z-score，越低越好。</li>
     <li>表中的 mean 和 std：3 個隨機種子（0、1、2）的平均與樣本標準差</li>
+    <li><b>雙因子 ANOVA</b>：把 7 種 GCN 設定在 4 種配方編碼器下的 Spearman 變異，拆成配方編碼器、圖的表示方式、兩者的交互作用和殘差四個來源。η² 是各來源占總變異的比例；ω² 修正了樣本少時 η² 偏高的問題。數值越大，代表這個來源的影響越大；交互作用大，代表哪種表示比較好會隨編碼器改變。</li>
   </ul>
 
-  <h3>實驗結果</h3>
+  <h3>配方編碼器</h3>
+  <p>模型分成兩端：電路端（GCN、手工圖特徵，或完全不看電路）把電路變成一個向量，配方端（配方編碼器）把 20 步的配方變成一個向量，兩者接起來預測閘數。上面的消融只改電路端。為了確認結論不是某一種配方編碼器才有的，我們使用四種編碼器，訓練參數、資料切分和隨機種子都不變，跑過全部 9 種實驗設定。</p>
   <figure class="sheet wide">
-    <div class="sheet-head"><span>各設定的 Spearman</span><span class="num">平均 ± 標準差</span></div>
-    <div id="fig-ablation" class="chart" role="img" aria-label="Set1 與 Set2 兩種切分下，各消融設定的 Spearman 點圖與誤差線"></div>
-    <figcaption>點越靠右越好，橫線是標準差。黑色虛線是 base 的位置，青色直線是「僅配方」的位置；點落在青線左邊，代表比完全不看電路還差。</figcaption>
+    <div class="sheet-head"><span>四種配方編碼器的結構</span><span class="num">示意圖</span></div>
+    <div id="fig-encoders" class="enc-diagram" role="img" aria-label="四種配方編碼器的結構示意圖。Transformer：操作嵌入加位置嵌入，經過一層 Transformer，取平均和最後一步，輸出 128 維。MLP：操作嵌入 8 維，20 步接成 160 維，經全連接層輸出 64 維。CNN：操作嵌入 3 維接成長度 60 的序列，經核寬 6、9、12 的三個一維卷積後接起來，輸出 54 維。Bag：計算 7 種操作的出現比例，經全連接層輸出 64 維。"></div>
+    <figcaption>每一列是一種編碼器，由左往右處理同一個配方；最左邊的格子是配方的 20 步，深淺代表 7 種操作。青色標出編碼器怎麼看待順序：Transformer 讓每一步都能參考其他步，CNN 一次看相鄰的 2、3、4 步，Bag 只留下各操作的比例，順序完全丟掉。MLP 把 20 步直接接起來，每個位置有各自的權重。圖和下表中的 ‖ 表示把兩個向量接起來。</figcaption>
+  </figure>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>編碼器</th><th>做法</th><th>結構</th><th class="num">輸出維度</th><th class="num">參數量</th></tr></thead>
+    <tbody>
+      <tr><td>Transformer</td><td>每個操作加上位置向量，經過一層 Transformer，看得到操作的順序和前後關係。</td><td>操作嵌入 64 維 + 位置嵌入 → 1 層 Transformer（4 個注意力頭，前饋層 128 維）→ 所有步驟的平均 ‖ 最後一步</td><td class="num">128</td><td class="num">35,200</td></tr>
+      <tr><td>MLP</td><td>原本的模型。把 20 個操作的向量接起來，經過多層感知器。</td><td>操作嵌入 8 維，20 步接成 160 維 → 128 → 64</td><td class="num">64</td><td class="num">28,920</td></tr>
+      <tr><td>CNN</td><td>和 OpenABC-D 論文 Net1（SynthNetV1）的配方編碼相同，用一維卷積掃過配方，同時看相鄰 2、3、4 步的組合。</td><td>操作嵌入 3 維，20 步接成長度 60 的序列 → 3 個一維卷積（核寬 6、9、12，步長 3）→ 接起來</td><td class="num">54</td><td class="num">51</td></tr>
+      <tr><td>Bag</td><td>只數每種操作出現幾次，不看順序，作為對照。</td><td>7 種操作各自的出現比例 → 128 → 64</td><td class="num">64</td><td class="num">9,280</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>配方向量和電路向量接起來後，四種編碼器都經過同一種預測頭（128 維、ReLU、dropout 0.1，再輸出 1 個值），預測 AND 閘數的 z-score；只有預測頭的輸入寬度隨編碼器的輸出維度改變。</p>
+
+  <h3>實驗結果</h3>
+  <fieldset class="field enc-tabs">
+    <legend>配方編碼器</legend>
+    <div class="seg" id="enc-tabs">
+      <label><input type="radio" name="enc" value="tf" checked><span>Transformer</span></label>
+      <label><input type="radio" name="enc" value="mlp"><span>MLP</span></label>
+      <label><input type="radio" name="enc" value="cnn"><span>CNN</span></label>
+      <label><input type="radio" name="enc" value="bag"><span>Bag</span></label>
+    </div>
+  </fieldset>
+  <figure class="sheet wide">
+    <div class="sheet-head"><span>各設定的 Spearman：<span id="abl-enc">Transformer</span></span><span class="num">平均 ± 標準差</span></div>
+    <div id="fig-ablation" class="chart" role="img" aria-label="Set1 與 Set2 兩種切分下，所選配方編碼器各設定的 Spearman 點圖與誤差線"></div>
+    <figcaption>點越靠右越好，橫線是標準差。黑色虛線是 base 的位置，青色直線是「僅配方」的位置；點落在青線左邊，代表比完全不看電路還差。四種編碼器的橫軸範圍相同，切換時可以直接比較。</figcaption>
   </figure>
   <div class="table-wrap">
   <table class="results">
     <caption>Set1（未見配方）</caption>
     <thead><tr><th>設定</th><th class="num">test_mse</th><th class="num">Spearman</th><th class="num">gap10</th><th class="num">gap50</th></tr></thead>
-    <tbody>
-      <tr class="strong"><td>base</td><td class="num">0.635 ± 0.012</td><td class="num">0.598 ± 0.008</td><td class="num">0.402 ± 0.056</td><td class="num">0.089 ± 0.007</td></tr>
-      <tr><td>remove inverter info</td><td class="num">0.691 ± 0.018</td><td class="num">0.543 ± 0.010</td><td class="num">0.366 ± 0.111</td><td class="num">0.113 ± 0.019</td></tr>
-      <tr><td>direction=undirected</td><td class="num">0.645 ± 0.025</td><td class="num">0.584 ± 0.020</td><td class="num">0.362 ± 0.143</td><td class="num">0.129 ± 0.077</td></tr>
-      <tr><td>direction=bidir</td><td class="num">0.590 ± 0.011</td><td class="num">0.621 ± 0.009</td><td class="num">0.345 ± 0.062</td><td class="num">0.135 ± 0.063</td></tr>
-      <tr><td>pool=max</td><td class="num">0.623 ± 0.005</td><td class="num">0.602 ± 0.003</td><td class="num">0.432 ± 0.043</td><td class="num">0.093 ± 0.019</td></tr>
-      <tr><td>pool=mean</td><td class="num">0.676 ± 0.007</td><td class="num">0.561 ± 0.005</td><td class="num">0.452 ± 0.033</td><td class="num">0.112 ± 0.004</td></tr>
-      <tr><td>pool=sum</td><td class="num">0.791 ± 0.134</td><td class="num">0.431 ± 0.134</td><td class="num">0.512 ± 0.041</td><td class="num">0.180 ± 0.090</td></tr>
-      <tr class="strong"><td>僅配方</td><td class="num">0.907 ± 0.025</td><td class="num">0.308 ± 0.028</td><td class="num">0.549 ± 0.047</td><td class="num">0.236 ± 0.080</td></tr>
-      <tr class="strong"><td>配方加手工圖特徵</td><td class="num">0.641 ± 0.047</td><td class="num">0.602 ± 0.031</td><td class="num">0.398 ± 0.049</td><td class="num">0.125 ± 0.054</td></tr>
-    </tbody>
+    <tbody id="abl-set1"></tbody>
   </table>
   </div>
   <div class="table-wrap">
   <table class="results">
     <caption>Set2（未見電路）</caption>
     <thead><tr><th>設定</th><th class="num">test_mse</th><th class="num">Spearman</th><th class="num">gap10</th><th class="num">gap50</th></tr></thead>
+    <tbody id="abl-set2"></tbody>
+  </table>
+  </div>
+
+  <div class="table-wrap">
+  <table class="results">
+    <caption>Set1（未見配方）的雙因子 ANOVA（7 種 GCN 設定 × 4 種編碼器 × 3 個隨機種子）</caption>
+    <thead><tr><th>來源</th><th class="num">SS</th><th class="num">df</th><th class="num">F</th><th class="num">p</th><th class="num">η²</th><th class="num">ω²</th></tr></thead>
     <tbody>
-      <tr class="strong"><td>base</td><td class="num">0.703 ± 0.026</td><td class="num">0.454 ± 0.036</td><td class="num">0.579 ± 0.183</td><td class="num">0.308 ± 0.072</td></tr>
-      <tr><td>remove inverter info</td><td class="num">0.835 ± 0.034</td><td class="num">0.393 ± 0.004</td><td class="num">0.736 ± 0.048</td><td class="num">0.404 ± 0.032</td></tr>
-      <tr><td>direction=undirected</td><td class="num">0.707 ± 0.039</td><td class="num">0.464 ± 0.026</td><td class="num">0.510 ± 0.086</td><td class="num">0.350 ± 0.041</td></tr>
-      <tr><td>direction=bidir</td><td class="num">0.708 ± 0.019</td><td class="num">0.456 ± 0.027</td><td class="num">0.554 ± 0.076</td><td class="num">0.335 ± 0.036</td></tr>
-      <tr><td>pool=max</td><td class="num">0.712 ± 0.050</td><td class="num">0.448 ± 0.046</td><td class="num">0.661 ± 0.052</td><td class="num">0.390 ± 0.050</td></tr>
-      <tr><td>pool=mean</td><td class="num">0.773 ± 0.041</td><td class="num">0.421 ± 0.040</td><td class="num">0.622 ± 0.016</td><td class="num">0.293 ± 0.083</td></tr>
-      <tr><td>pool=sum</td><td class="num">0.912 ± 0.272</td><td class="num">0.373 ± 0.086</td><td class="num">0.647 ± 0.120</td><td class="num">0.338 ± 0.029</td></tr>
-      <tr class="strong"><td>僅配方</td><td class="num">0.695 ± 0.013</td><td class="num">0.484 ± 0.012</td><td class="num">0.498 ± 0.057</td><td class="num">0.328 ± 0.025</td></tr>
-      <tr class="strong"><td>配方加手工圖特徵</td><td class="num">0.805 ± 0.022</td><td class="num">0.407 ± 0.036</td><td class="num">0.765 ± 0.214</td><td class="num">0.377 ± 0.106</td></tr>
+      <tr class="strong"><td>配方編碼器</td><td class="num">0.9499</td><td class="num">3</td><td class="num">113.55</td><td class="num">&lt; 0.0001</td><td class="num">0.681</td><td class="num">0.674</td></tr>
+      <tr><td>圖的表示方式</td><td class="num">0.1373</td><td class="num">6</td><td class="num">8.21</td><td class="num">&lt; 0.0001</td><td class="num">0.099</td><td class="num">0.086</td></tr>
+      <tr><td>交互作用</td><td class="num">0.1507</td><td class="num">18</td><td class="num">3.00</td><td class="num">0.0009</td><td class="num">0.108</td><td class="num">0.072</td></tr>
+      <tr><td>殘差</td><td class="num">0.1562</td><td class="num">56</td><td class="num">—</td><td class="num">—</td><td class="num">0.112</td><td class="num">—</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="table-wrap">
+  <table class="results">
+    <caption>Set2（未見電路）的雙因子 ANOVA（7 種 GCN 設定 × 4 種編碼器 × 3 個隨機種子）</caption>
+    <thead><tr><th>來源</th><th class="num">SS</th><th class="num">df</th><th class="num">F</th><th class="num">p</th><th class="num">η²</th><th class="num">ω²</th></tr></thead>
+    <tbody>
+      <tr><td>配方編碼器</td><td class="num">0.0766</td><td class="num">3</td><td class="num">15.72</td><td class="num">&lt; 0.0001</td><td class="num">0.180</td><td class="num">0.168</td></tr>
+      <tr><td>圖的表示方式</td><td class="num">0.0916</td><td class="num">6</td><td class="num">9.40</td><td class="num">&lt; 0.0001</td><td class="num">0.215</td><td class="num">0.192</td></tr>
+      <tr class="strong"><td>交互作用</td><td class="num">0.1662</td><td class="num">18</td><td class="num">5.68</td><td class="num">&lt; 0.0001</td><td class="num">0.391</td><td class="num">0.321</td></tr>
+      <tr><td>殘差</td><td class="num">0.0910</td><td class="num">56</td><td class="num">—</td><td class="num">—</td><td class="num">0.214</td><td class="num">—</td></tr>
     </tbody>
   </table>
   </div>
 
   <h3>小結</h3>
   <ul>
-    <li>在未見配方下，保留反相資訊、並以獨立權重同時聚合正反向鄰居（bidir），能穩定改善預測；只用 mean 彙整較差。</li>
-    <li>在未見配方下，加入圖資訊讓 Spearman 從僅配方的 0.308 提高到約 0.6，GCN 與手工特徵的效果相當。</li>
-    <li>在未見電路下，和 GCN base 相比，移除反相資訊會造成明顯的退步。</li>
-    <li>但在未見電路下，沒有任何一個加入圖資訊的設定穩定贏過僅配方（Spearman 0.484）：GCN base 是 0.454，手工特徵只有 0.407。也就是說，模型從訓練電路學到的圖資訊，搬到沒見過的電路上就幫不上忙。</li>
-    <li>pool=sum 在兩種切分下都最差，而且標準差很大，代表直接把節點加總、讓電路大小主導，反而不利預測。</li>
+    <li>在未見配方下，保留反相資訊可以穩定改善預測。</li>
+    <li>在未見配方下，在使用 Transformer、MLP、CNN 時以獨立權重同時聚合正反向鄰居（bidir）有穩定改善，只用 mean 彙整較差；使用 Bag 時則幾乎沒有差異。</li>
+    <li>在未見配方下，加入圖資訊讓 Spearman 從僅配方的 0.24–0.44 提高到 0.49–0.76，四種編碼器都有大幅改善；除了 CNN 是 GCN 較好之外，GCN 與手工特徵的效果相當。</li>
+    <li>在未見配方下，pool=sum 搭配 MLP 或 Bag 都顯著劣於 base，搭配 Transformer 略差於 base。但使用 CNN 時表現不差，其中 test_mse 和 gap10 甚至是七種 GCN 設定中第 2 好的。</li>
+    <li>在未見電路下，移除反相資訊在多數編碼器下平均變差，但在 9 個測試電路上的效果不一致，統計上不顯著。</li>
+    <li>在未見電路下，四種編碼器都沒有任何一個加入圖資訊的設定穩定贏過僅配方：僅配方的 Spearman 在 0.48–0.50 之間，GCN base 只有 0.37–0.44，手工特徵只有 0.34–0.44。也就是說，模型從訓練電路學到的圖資訊，搬到沒見過的電路上就幫不上忙。</li>
+    <li>在未見電路下，pool=sum 搭配 MLP 或 Bag 的排名在七種 GCN 設定中為 4–5 名。Transformer 和 CNN 除了 gap50 排名較高，其他指標排名落後，且 gap50 在 Transformer 和 CNN 不穩定，不具參考性。</li>
+    <li>在未見配方下，配方編碼器的影響遠大於表示方式；在未見電路下則是由編碼器與表示的交互作用主導，也就是說，哪種表示比較好會隨著編碼器改變，沒有一致的排序。</li>
   </ul>
 </section>
 
@@ -505,7 +543,7 @@
       <tr><td>H2：參考相似電路推薦，能贏過大眾最佳</td><td>不成立。新電路上 3 勝 3 敗 8 平手，差距小於實用門檻；即使用理想鄰居，也只進步 0.075 個百分點。</td></tr>
       <tr><td>H3：WL 抓到的不只是電路大小</td><td>成立。扣掉大小的影響後，相關從 0.100 變成 0.096，幾乎沒變。</td></tr>
       <tr><td>H4：圖結構能解釋個別操作的效果</td><td>沒有找到支持的證據。三個事先寫好的猜測都不成立，探索時發現的關係在新電路上也不成立。</td></tr>
-      <tr><td>第二部分：圖的哪些資訊有助於預測</td><td>在沒見過的配方上，加入圖資訊讓 Spearman 從 0.31 提高到約 0.6；但在沒見過的電路上，沒有任何加入圖資訊的設定穩定贏過只看配方（0.48）。GCN 的各種設定之間，移除反相資訊會變差，彙整方式中 sum 最差。</td></tr>
+      <tr><td>第二部分：圖的哪些資訊有助於預測</td><td>在沒見過的配方上，加入圖資訊讓 Spearman 從只看配方的 0.24–0.44 提高到 0.49–0.76，四種配方編碼器都一樣；但在沒見過的電路上，沒有任何加入圖資訊的設定穩定贏過只看配方（0.48–0.50）。GCN 的各種設定之間，只有移除反相資訊在沒見過的配方上一致變差；其他設定的效果取決於配方編碼器，在沒見過的電路上則都不顯著。</td></tr>
     </tbody>
   </table>
   </div>
@@ -550,28 +588,26 @@ node site/check.mjs                                # 確認網頁的計算和實
   <p>GBM 實驗，會同時產生 <span class="code">graph_features.csv</span>，NN 基準也會讀它：</p>
   <pre><code>uv run python -m openabc_experiments --root openabc_data                       # 僅配方、配方加電路 id、配方加圖特徵、分組消融
 uv run python -m openabc_experiments --root openabc_data --save_pred pred_gbm  # 另外存預測，供各電路分析</code></pre>
-  <p>NN 實驗，先用 1 個 seed 小測，確認流程跑得通（只有 1 個 seed，std 欄顯示 NaN 是正常的）：</p>
-  <pre><code>uv run python -m gcn_ablation --which refs --sets set2 --seeds 1 --epochs 3</code></pre>
-  <p>正式執行依下列順序，結果分別寫入 <span class="code">ref_results.csv</span> 與 <span class="code">gcn_ablation_results.csv</span>：</p>
-  <pre><code>uv run python -m gcn_ablation --which refs --sets set1 set2 --seeds 3 --epochs 200 --patience 25   # 兩個基準：僅配方、配方加圖統計特徵
-uv run python -m gcn_ablation --which gcn  --sets set1 set2 --seeds 3 --epochs 200 --patience 25   # GCN 預設加 6 個消融變體</code></pre>
-  <p>若要一次跑完全部，加上 <span class="code">--out</span> 以免覆蓋現有的 <span class="code">gcn_ablation_results.csv</span>：</p>
-  <pre><code>uv run python -m gcn_ablation --which all --sets set1 set2 --seeds 3 --epochs 200 --patience 25 --out all_results.csv</code></pre>
+  <p>NN 實驗比較四種配方編碼器在 9 種設定下的表現，程式在 <span class="code">exp3_encoder/</span>，訓練流程、早停和評估指標都沿用 <span class="code">gcn_ablation</span>。先用 1 個 seed、3 個 epoch 小測，確認流程跑得通：</p>
+  <pre><code>uv run python exp3_encoder/run_B.py --encs mlp --sets set2 --seeds 0 --epochs 3 --configs base --out results/exp3_encoder/smoke</code></pre>
+  <p>正式執行依下列順序。第一行是 4 種編碼器 × 9 種設定 × 2 種切分 × 3 個隨機種子，共 216 次訓練，每種編碼器的結果寫入輸出目錄下的 <span class="code">tf.csv</span>、<span class="code">mlp.csv</span> 等檔案，測試預測存在 <span class="code">pred/</span>；中斷後重新執行同一個指令，會跳過已經完成的訓練。<span class="code">--encs</span> 也可以拆成幾個指令同時執行：</p>
+  <pre><code>uv run python exp3_encoder/run_B.py --encs tf mlp cnn bag --patience 25 --out results/exp3_encoder/planB_patience25      # 訓練
+uv run python exp3_encoder/analyze_B.py --root results/exp3_encoder/planB_patience25 --patience 25   # 統計表（ANOVA、逐電路檢定）寫入 summary/
+uv run python exp3_encoder/export_site.py                                                            # 匯出網頁資料 site/data/encoders.json</code></pre>
 
-  <p>常用參數</p>
+  <p><span class="code">run_B.py</span> 的常用參數</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>參數</th><th>預設</th><th>說明</th></tr></thead>
     <tbody>
-    <tr><td><span class="code">--which</span></td><td>all</td><td>refs、gcn 或 all</td></tr>
-    <tr><td><span class="code">--sets</span></td><td>set1 set2</td><td>可只跑一個，例如 <span class="code">--sets set2</span></td></tr>
-    <tr><td><span class="code">--seeds</span></td><td>3</td><td>隨機種子數</td></tr>
-    <tr><td><span class="code">--epochs</span></td><td>60</td><td>訓練輪次上限</td></tr>
-    <tr><td><span class="code">--patience</span></td><td>10</td><td>提早停止等待輪次</td></tr>
-    <tr><td><span class="code">--lr</span></td><td>1e-3</td><td>學習率</td></tr>
+    <tr><td><span class="code">--encs</span></td><td>（必填）</td><td>配方編碼器，可指定多個：tf、mlp、cnn、bag</td></tr>
+    <tr><td><span class="code">--sets</span></td><td>set2 set1</td><td>可只跑一個，例如 <span class="code">--sets set2</span></td></tr>
+    <tr><td><span class="code">--seeds</span></td><td>0 1 2</td><td>要跑的隨機種子編號（不是個數）</td></tr>
+    <tr><td><span class="code">--configs</span></td><td>全部 9 種</td><td>依代號指定設定：ref_none、ref_hand、base、noinv、undir、bidir、max、mean、sum</td></tr>
+    <tr><td><span class="code">--epochs</span></td><td>200</td><td>訓練輪次上限</td></tr>
+    <tr><td><span class="code">--patience</span></td><td>10</td><td>提早停止等待輪次；網頁的結果用 25</td></tr>
     <tr><td><span class="code">--device</span></td><td>自動</td><td>有 GPU 會自動使用，也可指定 cpu</td></tr>
-    <tr><td><span class="code">--out</span></td><td>依 --which</td><td>結果 CSV 檔名</td></tr>
-    <tr><td><span class="code">--feat_csv</span></td><td>graph_features.csv</td><td>圖統計特徵的快取</td></tr>
+    <tr><td><span class="code">--out</span></td><td>（必填）</td><td>輸出目錄</td></tr>
     </tbody>
   </table>
   </div>
