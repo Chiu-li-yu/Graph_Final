@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>電路的圖結構，能幫我們挑合成配方嗎？</title>
-<meta name="description" content="圖形理論期末專題：以 OpenABC-D 的電路，分別用 WL 圖相似度與 GCN 檢驗圖結構對邏輯合成配方的幫助。">
+<title>電路的圖結構，能幫我們挑操作序列嗎？</title>
+<meta name="description" content="圖形理論期末專題：以 OpenABC-D 的電路，分別用 WL 圖相似度與 GCN 檢驗圖結構對挑選邏輯合成操作序列的幫助。">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/misans@5.0.0/lib/TC/MiSansTCVF.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<!-- MiSans TC 缺「係彙／？」，只為這幾個字載入 Noto Sans TC；以後又有字掉字體，就把它加進 text= 參數 -->
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&text=%E4%BF%82%E5%BD%99%EF%BC%8F%EF%BC%9F&display=swap" rel="stylesheet">
+<!-- MiSans TC 缺「係彙＋／？」，只為這幾個字載入 Noto Sans TC；以後又有字掉字體，就把它加進 text= 參數 -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&text=%E4%BF%82%E5%BD%99%EF%BC%8B%EF%BC%8F%EF%BC%9F&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
 <nav class="top" aria-label="主要">
   <div class="container top-in">
-    <a class="wordmark" href="#top">圖結構與合成配方</a>
+    <a class="wordmark" href="#top">圖結構與操作序列</a>
     <ul>
       <li><a href="#question">研究問題</a></li>
       <li><a href="#part1">第一部分</a></li>
@@ -30,7 +30,7 @@
 
 <header class="container hero" id="top">
   <div class="hero-text">
-    <h1>電路的圖結構，<br>能幫我們挑合成配方嗎？</h1>
+    <h1>電路的圖結構，<br>能幫我們挑操作序列嗎？</h1>
     <p class="lead">我們用 OpenABC-D 的 41 個電路，分別以 WL 圖相似度和圖神經網路兩種方式回答這個問題。</p>
     <p class="actions">
       <a class="btn primary" href="#simulator">試試推薦模擬器</a>
@@ -39,18 +39,18 @@
     <p class="byline">圖形理論期末專題第 1 組：黃獻毅、邱立宇、王俞捷<br>專題名稱：基於圖結構相似度之邏輯合成流程推薦及邏輯合成中電路圖表示方法對品質預測之影響</p>
   </div>
   <figure class="sheet hero-fig" aria-labelledby="hero-cap">
-    <div class="sheet-head"><span>iir 電路的 1500 種配方</span><span class="num">合成後的 AND 閘數</span></div>
-    <div id="hero-chart" class="chart" role="img" aria-label="iir 電路用 1500 種配方合成後的 AND 閘數分布長條圖，從 5,146 到 5,736"></div>
+    <div class="sheet-head"><span>iir 電路的 1500 種操作序列</span><span class="num">合成後的 AND 閘數</span></div>
+    <div id="hero-chart" class="chart" role="img" aria-label="iir 電路用 1500 種操作序列合成後的 AND 閘數分布長條圖，從 5,146 到 5,736"></div>
     <table class="mini">
       <thead><tr><th></th><th class="num">AND 閘數</th></tr></thead>
       <tbody>
         <tr><td>合成前</td><td class="num">6,978</td></tr>
-        <tr class="strong"><td>最好的配方</td><td class="num">5,146</td></tr>
-        <tr><td>一半的配方不超過</td><td class="num">5,299</td></tr>
-        <tr><td>最差的配方</td><td class="num">5,736</td></tr>
+        <tr class="strong"><td>最好的操作序列</td><td class="num">5,146</td></tr>
+        <tr><td>一半的操作序列不超過</td><td class="num">5,299</td></tr>
+        <tr><td>最差的操作序列</td><td class="num">5,736</td></tr>
       </tbody>
     </table>
-    <figcaption id="hero-cap">長條越高，代表越多配方落在這個閘數。越靠左越好。</figcaption>
+    <figcaption id="hero-cap">長條越高，代表越多操作序列落在這個閘數。越靠左越好。</figcaption>
   </figure>
 </header>
 
@@ -59,7 +59,7 @@
   <ol>
     <li><a href="#question">研究問題</a></li>
     <li><a href="#data">資料與圖論依據</a></li>
-    <li><a href="#part1">第一部分：用圖相似度推薦配方</a>
+    <li><a href="#part1">第一部分：用圖相似度推薦操作序列</a>
       <ol>
         <li><a href="#pref">判斷電路偏好</a></li>
         <li><a href="#mantel">判斷結構是否與偏好相關</a></li>
@@ -85,11 +85,11 @@
 
 <section id="question">
   <h2>研究問題</h2>
-  <p>邏輯合成會把電路反覆化簡，讓它用更少的邏輯閘完成同樣的功能。化簡的方式不只一種：合成工具 ABC 提供好幾種化簡操作，依序執行 20 個操作就構成一組「配方」。開頭的 iir 電路顯示，同一個電路換不同的配方，最好和最差的結果可以差到一成以上；可是真的跑一次合成很花時間，不可能每個配方都試一遍。</p>
-  <p>因此我們想知道：如果只看電路本身的樣子，也就是把電路當成一張圖，能不能事先判斷哪些配方比較適合它？我們用兩種方式回答這個問題。</p>
+  <p>邏輯合成會把電路反覆化簡，讓它用更少的邏輯閘完成同樣的功能。化簡的方式不只一種：合成工具 ABC 提供好幾種化簡操作，依序執行 20 個操作就構成一組「操作序列」。開頭的 iir 電路顯示，同一個電路換不同的操作序列，最好和最差的結果可以差到一成以上；可是真的跑一次合成很花時間，不可能每個操作序列都試一遍。</p>
+  <p>因此我們想知道：如果只看電路本身的樣子，也就是把電路當成一張圖，能不能事先判斷哪些操作序列比較適合它？我們用兩種方式回答這個問題。</p>
   <ul>
-    <li><b>第一部分，不靠學習。</b>用 WL 演算法比較兩張圖有多像，找出和新電路最像的幾個已知電路，參考它們偏好的配方來做推薦。</li>
-    <li><b>第二部分，靠學習。</b>讓圖神經網路（關係式 GCN）直接從圖中學出特徵，預測一組配方套用後會剩下多少邏輯閘，並比較圖的哪些資訊對預測真正有幫助。</li>
+    <li><b>第一部分，不靠學習。</b>用 WL 演算法比較兩張圖有多像，找出和新電路最像的幾個已知電路，參考它們偏好的操作序列來做推薦。</li>
+    <li><b>第二部分，靠學習。</b>讓圖神經網路（關係式 GCN）直接從圖中學出特徵，預測一組操作序列用在某個電路上，會比這個電路的其他操作序列好或差多少（以 AND 閘數衡量），並比較圖的哪些資訊對預測真正有幫助。</li>
   </ul>
   <p>這兩種方式其實是同一件事的兩種嘗試方法。GCN 這類一層一層向鄰居收集訊息的模型，分辨兩張圖的能力最多和 WL 一樣 [6]，所以第一部分可以看成「規則固定的 WL」，第二部分則是「可以從資料學習的 WL」：兩者都是讓每個節點反覆收集鄰居的資訊，差別在於 WL 整理資訊的規則是事先定好的，GCN 則從資料中學出怎麼整理最有利於預測。</p>
 </section>
@@ -100,7 +100,7 @@
   <p>OpenABC-D [2] 把每個電路表示成 AIG（And-Inverter Graph）。圖中每個節點是一個兩輸入的 AND 閘，邊表示訊號從哪個閘流向哪個閘，邊上另外標記這個訊號有沒有經過反相（NOT）。訊號只會往輸出的方向流動，所以 AIG 是一張有向無環圖。合成的目標，就是在電路功能不變的前提下，讓 AND 節點越少越好。</p>
 
   <h3>七種化簡操作</h3>
-  <p>每組配方的 20 個步驟，都是從下面 7 種操作中隨機抽出來的。其中 rf 和 rw 各自以一種圖結構為作用單位，這兩種結構在下一段說明。</p>
+  <p>每組操作序列的 20 個步驟，都是從下面 7 種操作中隨機抽出來的。其中 rf 和 rw 各自以一種圖結構為作用單位，這兩種結構在下一段說明。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>操作</th><th>做什麼</th></tr></thead>
@@ -143,7 +143,7 @@
   </div>
 
   <h3>資料</h3>
-  <p>我們使用 OpenABC-D 的電路，每個電路都用同樣的 1500 組配方合成過，並記錄合成後的 AND 閘數。電路分成兩批，用途嚴格分開：</p>
+  <p>我們使用 OpenABC-D 的電路，每個電路都用同樣的 1500 組操作序列合成過，並記錄合成後的 AND 閘數。電路分成兩批，用途嚴格分開：</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>名稱</th><th class="num">電路數</th><th>來源</th><th>用途</th></tr></thead>
@@ -153,7 +153,7 @@
     </tbody>
   </table>
   </div>
-  <p>xbar（新電路中的其中一個）被排除，是因為它用 1500 組配方合成後的 AND 閘數全部相同，配方之間沒有好壞可言。</p>
+  <p>xbar（新電路中的其中一個）被排除，是因為它用 1500 組操作序列合成後的 AND 閘數全部相同，操作序列之間沒有好壞可言。</p>
 
   <h3>怎麼判斷好壞</h3>
   <div class="table-wrap">
@@ -161,7 +161,7 @@
     <thead><tr><th>指標</th><th>意思</th><th>方向</th></tr></thead>
     <tbody>
       <tr><td>AND 閘數</td><td>合成後剩下的 AND 閘數量。</td><td>越少越好</td></tr>
-      <tr><td>regret</td><td>推薦的 5 組配方中最好的那組，比 1500 組中最好的多出幾 %。</td><td>越低越好</td></tr>
+      <tr><td>regret</td><td>推薦的 5 組操作序列中最好的那組，比 1500 組中最好的多出幾 %。</td><td>越低越好</td></tr>
       <tr><td>相關係數 r</td><td>兩份排名有多一致，例如「圖有多像」和「偏好有多像」。</td><td>越大越一致</td></tr>
       <tr><td>p 值</td><td>假設兩者其實無關，只靠巧合就得到這麼高相關的機率，算法在第一部分說明。</td><td>越小越不像巧合</td></tr>
     </tbody>
@@ -171,15 +171,15 @@
 </section>
 
 <section id="part1">
-  <h2>第一部分：用圖相似度推薦配方</h2>
-  <p>這部分想回答：兩個電路的圖長得像，它們喜歡的配方是不是也像？如果是，遇到一個新電路時，就可以找出和它最像的幾個已知電路，用它們的經驗來推薦。我們分三步進行：先用 WL 算出每兩個電路的圖有多像；再檢查圖越像的電路，偏好的配方是不是也越像；最後讓新電路參考最像的幾個電路做推薦，看表現如何。</p>
-  <p>在正式實驗之前，我們先在 27 個課程電路上做了一輪小規模的探索，稱為先導實驗，目的是挑選方法、決定研究方向。先導實驗比較過幾種判斷圖相似的方式，包括整體統計（節點數、深度、反相比例）、扇出分布、層級分布和 WL，其中 WL 和配方偏好的相關最高，所以主線以 WL 為主角，其他方式當作對照。</p>
+  <h2>第一部分：用圖相似度推薦操作序列</h2>
+  <p>這部分想回答：兩個電路的圖長得像，它們喜歡的操作序列是不是也像？如果是，遇到一個新電路時，就可以找出和它最像的幾個已知電路，用它們的經驗來推薦。我們分三步進行：先用 WL 算出每兩個電路的圖有多像；再檢查圖越像的電路，偏好的操作序列是不是也越像；最後讓新電路參考最像的幾個電路做推薦，看表現如何。</p>
+  <p>在正式實驗之前，我們先在 27 個課程電路上做了一輪小規模的探索，稱為先導實驗，目的是挑選方法、決定研究方向。先導實驗比較過幾種判斷圖相似的方式，包括整體統計（節點數、深度、反相比例）、扇出分布、層級分布和 WL，其中 WL 和操作序列偏好的相關最高，所以主線以 WL 為主角，其他方式當作對照。</p>
 
   <section id="pref">
     <h3>判斷電路偏好</h3>
-    <p>電路有大有小，電路 A 可能只有 1,000 個閘，電路 B 卻有五萬個，不能直接比較「少了幾個閘」來判斷一組配方的好壞。所以每個電路先各自換算成 z 分數，統一尺度：</p>
-    <p class="formula">z = （這組配方的 AND 閘數 − 這個電路 1500 組的平均）÷ 標準差</p>
-    <p>z = −1 代表這組配方比這個電路的平均好一個標準差。AND 閘越少越好，所以 z 越小越好。下面是三個電路、四組配方的例子：</p>
+    <p>電路有大有小，電路 A 可能只有 1,000 個閘，電路 B 卻有五萬個，不能直接比較「少了幾個閘」來判斷一組操作序列的好壞。所以每個電路先各自換算成 z 分數，統一尺度：</p>
+    <p class="formula">z = （這組操作序列的 AND 閘數 − 這個電路 1500 組的平均）÷ 標準差</p>
+    <p>z = −1 代表這組操作序列比這個電路的平均好一個標準差。AND 閘越少越好，所以 z 越小越好。下面是三個電路、四組操作序列的例子：</p>
     <div class="table-pair">
       <table>
         <caption>z 分數</caption>
@@ -200,8 +200,8 @@
         </tbody>
       </table>
     </div>
-    <p>左表可以看到，S1 對三個電路都不錯，S4 則都很差。這種「大家都覺得好」的部分，對推薦沒有幫助，因為不管參考誰都會推薦 S1。如果把電路想成人、配方想成食物，A、B、C 都喜歡炸雞，但我們更想知道的是：有沒有人特別愛吃苦瓜，而且和他口味相同的人也喜歡？</p>
-    <p>所以我們再算出右表的<b>專屬偏好</b>：每個電路的 z 分數，減去其他電路在同一組配方上的平均。以電路 A 的 S1 為例，B 和 C 的平均是 (−1.0 − 1.3) ÷ 2 = −1.15，A 是 −1.2，差 −0.05。負數代表 A 比其他電路更偏好 S1。算完整張表就會發現，A 特別喜歡 S2、特別不喜歡 S3，C 也是如此，兩者口味相近。</p>
+    <p>左表可以看到，S1 對三個電路都不錯，S4 則都很差。這種「大家都覺得好」的部分，對推薦沒有幫助，因為不管參考誰都會推薦 S1。如果把電路想成人、操作序列想成食物，A、B、C 都喜歡炸雞，但我們更想知道的是：有沒有人特別愛吃苦瓜，而且和他口味相同的人也喜歡？</p>
+    <p>所以我們再算出右表的<b>專屬偏好</b>：每個電路的 z 分數，減去其他電路在同一組操作序列上的平均。以電路 A 的 S1 為例，B 和 C 的平均是 (−1.0 − 1.3) ÷ 2 = −1.15，A 是 −1.2，差 −0.05。負數代表 A 比其他電路更偏好 S1。算完整張表就會發現，A 特別喜歡 S2、特別不喜歡 S3，C 也是如此，兩者口味相近。</p>
     <p>每個電路的偏好有多少是和大眾共通的，可以用 R² 衡量：把電路自己的 z 分數和「其他電路的平均」做相關，再取平方。R² = 0.8 代表這個電路有八成的好壞判斷和大眾一致，只有兩成是它專屬的。</p>
     <figure class="sheet wide">
       <div class="sheet-head"><span>27 個課程電路的 R²</span><span class="num">和大眾共通的比例</span></div>
@@ -236,7 +236,7 @@
       </tbody>
     </table>
     </div>
-    <p>WL 判斷的圖結構，和專屬偏好有關係，而且不太像巧合（p = 0.028），但關係很弱（r = 0.10）。如果只看大眾排名前 10% 的 150 組配方，關係會比較明顯（r = 0.17，p = 0.0013）；這 150 組正是推薦時真正會選到的範圍。</p>
+    <p>WL 判斷的圖結構，和專屬偏好有關係，而且不太像巧合（p = 0.028），但關係很弱（r = 0.10）。如果只看大眾排名前 10% 的 150 組操作序列，關係會比較明顯（r = 0.17，p = 0.0013）；這 150 組正是推薦時真正會選到的範圍。</p>
     <p><b>會不會只是「大電路像大電路」？</b>大電路之間的圖看起來可能比較像，口味也可能剛好比較像，這樣 WL 其實只是間接在比大小。為了排除這個可能，我們準備第三張表，記錄每兩個電路的大小差多少，再看三張表之間的關係：</p>
     <div class="table-wrap">
     <table>
@@ -253,9 +253,9 @@
 
   <section id="mix">
     <h3>混合推薦</h3>
-    <p>當一個新電路出現、要推薦配方給它時，有兩種直覺的做法：一是<b>大眾最佳</b>，推薦在所有已知電路上平均表現最好的配方；二是<b>相似推薦</b>，參考和它最像的 5 個電路（鄰居）偏好的配方。混合推薦把兩者結合起來，替每組配方打一個分數，分數最低的 5 組就是推薦：</p>
+    <p>當一個新電路出現、要推薦操作序列給它時，有兩種直覺的做法：一是<b>大眾最佳</b>，推薦在所有已知電路上平均表現最好的操作序列；二是<b>相似推薦</b>，參考和它最像的 5 個電路（鄰居）偏好的操作序列。混合推薦把兩者結合起來，替每組操作序列打一個分數，分數最低的 5 組就是推薦：</p>
     <p class="formula">推薦分數 = 大家的平均 z + α ×（5 個鄰居的平均 z − 大家的平均 z）</p>
-    <p>括號裡的部分，就是鄰居比大家更喜歡這組配方的程度。α 代表新電路要多相信鄰居：α = 0 時完全不看鄰居，就是大眾最佳；α = 1 時只看鄰居；α 大於 1 則是刻意放大鄰居和大眾不同的地方。推薦的好壞用 <b>regret</b> 衡量：假設某電路 1500 組配方中最好的能把閘數壓到 1,000 個，而推薦的 5 組中最好的只能壓到 1,005 個，regret 就是 (1,005 − 1,000) ÷ 1,000 = 0.5%，代表離最好還差多少。推薦時，鄰居一定不包含電路自己。</p>
+    <p>括號裡的部分，就是鄰居比大家更喜歡這組操作序列的程度。α 代表新電路要多相信鄰居：α = 0 時完全不看鄰居，就是大眾最佳；α = 1 時只看鄰居；α 大於 1 則是刻意放大鄰居和大眾不同的地方。推薦的好壞用 <b>regret</b> 衡量：假設某電路 1500 組操作序列中最好的能把閘數壓到 1,000 個，而推薦的 5 組中最好的只能壓到 1,005 個，regret 就是 (1,005 − 1,000) ÷ 1,000 = 0.5%，代表離最好還差多少。推薦時，鄰居一定不包含電路自己。</p>
     <p>為了知道 WL 挑鄰居到底有沒有用，我們用同一套公式，比較四種挑鄰居的方式：</p>
     <div class="table-wrap">
     <table>
@@ -287,7 +287,7 @@
 
   <section id="simulator">
     <h3>推薦模擬器</h3>
-    <p>下面可以自己操作混合推薦：選一個電路、挑鄰居的方式和 α，就能看到推薦的 5 組配方落在 1500 組中的哪裡。課程電路的鄰居從其他 26 個課程電路中挑，新電路的鄰居從 27 個課程電路中挑，和正式測試相同。「理想鄰居」直接用專屬偏好挑出口味最像的電路，這在現實中無法做到，只用來看推薦的上限。</p>
+    <p>下面可以自己操作混合推薦：選一個電路、挑鄰居的方式和 α，就能看到推薦的 5 組操作序列落在 1500 組中的哪裡。課程電路的鄰居從其他 26 個課程電路中挑，新電路的鄰居從 27 個課程電路中挑，和正式測試相同。「理想鄰居」直接用專屬偏好挑出口味最像的電路，這在現實中無法做到，只用來看推薦的上限。</p>
     <div class="sim sheet" id="sim">
       <div class="sim-controls">
         <label class="field"><span>電路</span><select id="sim-design"></select></label>
@@ -305,8 +305,8 @@
       </div>
       <div class="sim-out">
         <div>
-          <div class="sheet-head"><span id="sim-title">配方分布</span><span class="num">合成後的 AND 閘數</span></div>
-          <div id="sim-chart" class="chart" role="img" aria-label="所選電路 1500 組配方的分布與推薦落點"></div>
+          <div class="sheet-head"><span id="sim-title">操作序列分布</span><span class="num">合成後的 AND 閘數</span></div>
+          <div id="sim-chart" class="chart" role="img" aria-label="所選電路 1500 組操作序列的分布與推薦落點"></div>
           <table class="mini">
             <thead><tr><th>推薦方式</th><th class="num">推薦 5 組中最好的</th><th class="num">regret</th></tr></thead>
             <tbody id="sim-table"></tbody>
@@ -325,7 +325,7 @@
 
   <section id="formal">
     <h3>在新電路上測試</h3>
-    <p>前面所有的探索和參數選擇，都只用了 27 個課程電路。為了避免「看了答案才改規則」，我們在執行正式測試之前，先把所有設定寫進程式並 commit 到 GitHub（commit 262519c），之後不再更改：α = 0.5、5 個鄰居、推薦 5 組配方，鄰居只能從 27 個課程電路中挑。判斷規則也事先寫好：WL 鄰居要比大眾最佳好，而且好的幅度要超過 0.1 個百分點（大約是大眾最佳 regret 的六分之一），才算有實用價值。</p>
+    <p>前面所有的探索和參數選擇，都只用了 27 個課程電路。為了避免「看了答案才改規則」，我們在執行正式測試之前，先把所有設定寫進程式並 commit 到 GitHub（commit 262519c），之後不再更改：α = 0.5、5 個鄰居、推薦 5 組操作序列，鄰居只能從 27 個課程電路中挑。判斷規則也事先寫好：WL 鄰居要比大眾最佳好，而且好的幅度要超過 0.1 個百分點（大約是大眾最佳 regret 的六分之一），才算有實用價值。</p>
     <div class="table-wrap">
     <table>
       <thead><tr><th>推薦方式</th><th class="num">14 個新電路的平均 regret</th></tr></thead>
@@ -350,7 +350,7 @@
   <section id="ideal">
     <h3>大眾最佳與理論最佳的差距</h3>
     <p>混合推薦沒有贏過大眾最佳，原因可能有兩種：一是挑鄰居的方法不對，那就應該繼續找更好的相似度；二是就算鄰居挑對了，也贏不了大眾最佳，那再好的相似度也沒有用。</p>
-    <p>為了分辨這兩種情況，我們做了一個現實中不可能做到的實驗：挑鄰居時不看圖結構，而是直接用新電路真正的專屬偏好，找出口味最像的電路當鄰居。拿前面的食物比喻來說，這就像新同學來到班上，我們事先就知道他喜歡吃什麼，再找口味最像的同學替他推薦。這組「理想鄰居」分成兩種：一種用全部 1500 組配方比較口味，另一種只用大眾排名前 10% 的 150 組。α 一樣用前面「只用其他 26 個電路挑」的方式決定。</p>
+    <p>為了分辨這兩種情況，我們做了一個現實中不可能做到的實驗：挑鄰居時不看圖結構，而是直接用新電路真正的專屬偏好，找出口味最像的電路當鄰居。拿前面的食物比喻來說，這就像新同學來到班上，我們事先就知道他喜歡吃什麼，再找口味最像的同學替他推薦。這組「理想鄰居」分成兩種：一種用全部 1500 組操作序列比較口味，另一種只用大眾排名前 10% 的 150 組。α 一樣用前面「只用其他 26 個電路挑」的方式決定。</p>
     <figure class="sheet wide">
       <div class="sheet-head"><span>四種挑鄰居方式的平均 regret</span><span class="num">27 個課程電路</span></div>
       <div id="fig-ideal" class="chart" role="img" aria-label="大眾最佳、WL 鄰居與兩種理想鄰居的平均 regret 橫條圖"></div>
@@ -367,7 +367,7 @@
       </tbody>
     </table>
     </div>
-    <p>只看前 10% 的理想鄰居表現較好，因為推薦本來就只會從前段挑，中後段配方的口味差異不會影響結果。但即使用了最理想的鄰居，也只比大眾最佳好 0.075 個百分點，連前面的 0.1 實用門檻都不到。所以答案是第二種：挑得再好，用處也不大。遇到新同學，直接推薦大家都喜歡的炸雞，就已經很好了。</p>
+    <p>只看前 10% 的理想鄰居表現較好，因為推薦本來就只會從前段挑，中後段操作序列的口味差異不會影響結果。但即使用了最理想的鄰居，也只比大眾最佳好 0.075 個百分點，連前面的 0.1 實用門檻都不到。所以答案是第二種：挑得再好，用處也不大。遇到新同學，直接推薦大家都喜歡的炸雞，就已經很好了。</p>
   </section>
 
   <section id="why">
@@ -375,7 +375,7 @@
     <p>綜合前面的結果，主要原因有三個：</p>
     <ul>
       <li><b>進步空間本來就很小。</b>就算每個電路都知道自己最好的 α，平均也只能進步 0.137 個百分點；理想鄰居也只進步 0.075 個百分點。</li>
-      <li><b>WL 抓到的資訊很弱。</b>WL 相似度和專屬偏好的相關只有 r = 0.10，只看前 10% 的配方也只有 0.17。</li>
+      <li><b>WL 抓到的資訊很弱。</b>WL 相似度和專屬偏好的相關只有 r = 0.10，只看前 10% 的操作序列也只有 0.17。</li>
       <li><b>最好的 α 不穩定。</b>拿掉一個電路，挑出的 α 就有 11/27 的機會改變，從少數電路學到的 α 很難直接套用到新電路。</li>
     </ul>
     <p>WL 挑鄰居的方式本身也有兩個問題，但它們是次要原因，因為沒有這些問題的「只比大小」同樣贏不了大眾最佳：</p>
@@ -387,7 +387,7 @@
 
   <section id="ops">
     <h3>結構能不能解釋操作效果</h3>
-    <p>前面看的是整組配方，這一節往下拆一層，看單一操作：看到某種圖結構，能不能知道哪個操作對它特別有效？先導實驗先量出每個操作對每個電路的效果：比較「這個操作用了 4 次以上的配方」和「只用了 0 到 1 次的配方」的平均品質差。因為每個步驟的操作都是隨機抽的，這等於一個現成的隨機實驗。把 1500 組配方隨機分成兩半各算一次，兩半的結果幾乎一致（AND 閘數上的拆半信度為 0.85 到 0.99），代表效果量得很準，而且各操作的效果在電路之間確實不同。</p>
+    <p>前面看的是整組操作序列，這一節往下拆一層，看單一操作：看到某種圖結構，能不能知道哪個操作對它特別有效？先導實驗先量出每個操作對每個電路的效果：比較「這個操作用了 4 次以上的操作序列」和「只用了 0 到 1 次的操作序列」的平均品質差。因為每個步驟的操作都是隨機抽的，這等於一個現成的隨機實驗。把 1500 組操作序列隨機分成兩半各算一次，兩半的結果幾乎一致（AND 閘數上的拆半信度為 0.85 到 0.99），代表效果量得很準，而且各操作的效果在電路之間確實不同。</p>
     <p>接著檢驗三個事先寫好的猜測，每個都是根據操作的作用單位提出的：</p>
     <div class="table-wrap">
     <table>
@@ -406,8 +406,8 @@
 
 <section id="part2">
   <h2>第二部分：圖的表示方式與品質預測</h2>
-  <p>晶片設計時，電路可以表示成一張圖（AIG，每個節點是一個 AND 閘）。設計師會對它依序執行 20 個優化操作（一個「配方」），目的是讓閘數越少越好。可是同一個配方在不同電路上效果不同，而真的跑一次合成很花時間。因此，若能在不實際執行合成的情況下，預先預測某個配方對特定電路的效果，就能在有限的合成預算內優先嘗試較有希望的配方。</p>
-  <p>這部分以 OpenABC-D 資料集為基礎，輸入電路的 AIG 與配方，預測合成後的 AND 閘數，並探討電路圖的結構資訊（反相邊、邊方向、圖彙整方式）是否有助於預測與跨電路泛化。方法上，我們以關係式 GCN [9] 編碼電路圖，與僅使用配方、以及配方加手工圖特徵的基準模型比較，並在「未見配方」與「未見電路」兩種切分下進行消融實驗，同時以有限查詢預算下的搜尋差距（gap）評估其實用價值。</p>
+  <p>晶片設計時，電路可以表示成一張圖（AIG，每個節點是一個 AND 閘）。設計師會對它依序執行 20 個優化操作（一個「操作序列」），目的是讓閘數越少越好。可是同一個操作序列在不同電路上效果不同，而真的跑一次合成很花時間。因此，若能在不實際執行合成的情況下，預先預測某個操作序列對特定電路的效果，就能在有限的合成預算內優先嘗試較有希望的操作序列。</p>
+  <p>這部分以 OpenABC-D 資料集為基礎，輸入電路的 AIG 與操作序列，預測這組操作序列在這個電路上的相對好壞，也就是第一部分用過的 z 分數：AND 閘數和同一電路 1500 組操作序列的平均相差幾個標準差，並探討電路圖的結構資訊（反相邊、邊方向、圖彙整方式）是否有助於預測與跨電路泛化。方法上，我們以關係式 GCN [9] 編碼電路圖，與僅使用操作序列、以及操作序列加手工圖特徵的基準模型比較，並在「未見操作序列」與「未見電路」兩種切分下進行消融實驗，同時以有限查詢預算下的搜尋差距（gap）評估其實用價值。</p>
   <p>同一張地圖，可以只看有哪些路（不管單行道），也可以標出單行道方向；可以只記最塞的路口，也可以記平均塞車程度。描述的都是同一張地圖，但得到的資訊不一樣。這裡比較的是哪種描述方式最有助於預測。</p>
 
   <h3>和圖結構的關係</h3>
@@ -435,38 +435,38 @@
 
   <h3>評估方式</h3>
   <ul>
-    <li><b>Set1（未見配方）</b>：預測沒看過的新配方對最終邏輯閘數的影響。</li>
+    <li><b>Set1（未見操作序列）</b>：預測沒看過的新操作序列，在已知電路上的相對好壞。</li>
     <li><b>Set2（未見電路）</b>：模型能否把學到的東西推廣到完全沒見過的電路。</li>
-    <li><b>test_mse</b>：測試集上，預測的 z-score 與真實 z-score 的均方誤差，越低越好。</li>
+    <li><b>test_mse</b>：測試集上，預測的 z 分數 與真實 z 分數 的均方誤差，越低越好。</li>
     <li><b>Spearman</b>：預測排名和真實排名的一致程度，越高越好。</li>
-    <li><b>gap10、gap50</b>：對每個測試電路，依模型預測挑出最好的 10（或 50）個配方，實際查看它們的真實結果並取最好的一個，再減去該電路測試集中的真正最佳值，最後對電路取平均。單位是 z-score，越低越好。</li>
+    <li><b>gap10、gap50</b>：對每個測試電路，依模型預測挑出最好的 10（或 50）個操作序列，實際查看它們的真實結果並取最好的一個，再減去該電路測試集中的真正最佳值，最後對電路取平均。單位是 z 分數，越低越好。</li>
     <li>表中的 mean 和 std：3 個隨機種子（0、1、2）的平均與樣本標準差</li>
-    <li><b>雙因子 ANOVA</b>：把 7 種 GCN 設定在 4 種配方編碼器下的 Spearman 變異，拆成配方編碼器、圖的表示方式、兩者的交互作用和殘差四個來源。η² 是各來源占總變異的比例；ω² 修正了樣本少時 η² 偏高的問題。數值越大，代表這個來源的影響越大；交互作用大，代表哪種表示比較好會隨編碼器改變。</li>
+    <li><b>雙因子 ANOVA</b>：把 7 種 GCN 設定在 4 種操作序列編碼器下的 Spearman 差異，拆成四個來源：換編碼器、換圖的表示方式、兩者的搭配（交互作用），以及隨機種子造成的波動（殘差）。占比越大，代表這個來源對結果的影響越大；交互作用大，代表哪種表示比較好會隨編碼器改變。</li>
   </ul>
 
-  <h3>配方編碼器</h3>
-  <p>模型分成兩端：電路端（GCN、手工圖特徵，或完全不看電路）把電路變成一個向量，配方端（配方編碼器）把 20 步的配方變成一個向量，兩者接起來預測閘數。上面的消融只改電路端。為了確認結論不是某一種配方編碼器才有的，我們使用四種編碼器，訓練參數、資料切分和隨機種子都不變，跑過全部 9 種實驗設定。</p>
+  <h3>操作序列編碼器</h3>
+  <p>模型分成兩端：電路端（GCN、手工圖特徵，或完全不看電路）把電路變成一個向量，操作序列端（操作序列編碼器）把 20 步的操作序列變成一個向量，兩者接起來預測這組操作序列的好壞。上面的消融只改電路端。為了確認結論不是某一種操作序列編碼器才有的，我們使用四種編碼器，訓練參數、資料切分和隨機種子都不變，跑過全部 9 種實驗設定。</p>
   <figure class="sheet wide">
-    <div class="sheet-head"><span>四種配方編碼器的結構</span><span class="num">示意圖</span></div>
-    <div id="fig-encoders" class="enc-diagram" role="img" aria-label="四種配方編碼器的結構示意圖。Transformer：操作嵌入加位置嵌入，經過一層 Transformer，取平均和最後一步，輸出 128 維。MLP：操作嵌入 8 維，20 步接成 160 維，經全連接層輸出 64 維。CNN：操作嵌入 3 維接成長度 60 的序列，經核寬 6、9、12 的三個一維卷積後接起來，輸出 54 維。Bag：計算 7 種操作的出現比例，經全連接層輸出 64 維。"></div>
-    <figcaption>每一列是一種編碼器，由左往右處理同一個配方；最左邊的格子是配方的 20 步，深淺代表 7 種操作。青色標出編碼器怎麼看待順序：Transformer 讓每一步都能參考其他步，CNN 一次看相鄰的 2、3、4 步，Bag 只留下各操作的比例，順序完全丟掉。MLP 把 20 步直接接起來，每個位置有各自的權重。圖和下表中的 ‖ 表示把兩個向量接起來。</figcaption>
+    <div class="sheet-head"><span>四種操作序列編碼器的結構</span><span class="num">示意圖</span></div>
+    <div id="fig-encoders" class="enc-diagram" role="img" aria-label="四種操作序列編碼器的結構示意圖。Transformer：操作嵌入加位置嵌入，經過一層 Transformer，取平均和最後一步，輸出 128 維。MLP：操作嵌入 8 維，20 步接成 160 維，經全連接層輸出 64 維。CNN：操作嵌入 3 維接成長度 60 的序列，經核寬 6、9、12 的三個一維卷積後接起來，輸出 54 維。Bag：計算 7 種操作的出現比例，經全連接層輸出 64 維。"></div>
+    <figcaption>每一列是一種編碼器，由左往右處理同一個操作序列；最左邊的 20 格是操作序列的 20 步，深淺代表 7 種操作。青色標出編碼器怎麼看待順序，‖ 表示把兩個向量接起來。</figcaption>
   </figure>
   <div class="table-wrap">
   <table>
-    <thead><tr><th>編碼器</th><th>做法</th><th>結構</th><th class="num">輸出維度</th><th class="num">參數量</th></tr></thead>
+    <thead><tr><th>編碼器</th><th>做法</th></tr></thead>
     <tbody>
-      <tr><td>Transformer</td><td>每個操作加上位置向量，經過一層 Transformer，看得到操作的順序和前後關係。</td><td>操作嵌入 64 維 + 位置嵌入 → 1 層 Transformer（4 個注意力頭，前饋層 128 維）→ 所有步驟的平均 ‖ 最後一步</td><td class="num">128</td><td class="num">35,200</td></tr>
-      <tr><td>MLP</td><td>原本的模型。把 20 個操作的向量接起來，經過多層感知器。</td><td>操作嵌入 8 維，20 步接成 160 維 → 128 → 64</td><td class="num">64</td><td class="num">28,920</td></tr>
-      <tr><td>CNN</td><td>和 OpenABC-D 論文 Net1（SynthNetV1）的配方編碼相同，用一維卷積掃過配方，同時看相鄰 2、3、4 步的組合。</td><td>操作嵌入 3 維，20 步接成長度 60 的序列 → 3 個一維卷積（核寬 6、9、12，步長 3）→ 接起來</td><td class="num">54</td><td class="num">51</td></tr>
-      <tr><td>Bag</td><td>只數每種操作出現幾次，不看順序，作為對照。</td><td>7 種操作各自的出現比例 → 128 → 64</td><td class="num">64</td><td class="num">9,280</td></tr>
+      <tr><td>Transformer</td><td>每個操作加上位置向量，經過一層 Transformer，看得到操作的順序和前後關係。</td></tr>
+      <tr><td>MLP</td><td>原本的模型。把 20 個操作的向量接起來，經過多層感知器。</td></tr>
+      <tr><td>CNN</td><td>和 OpenABC-D 論文 Net1（SynthNetV1）的操作序列編碼相同，用一維卷積掃過操作序列，同時看相鄰 2、3、4 步的組合。</td></tr>
+      <tr><td>Bag</td><td>只數每種操作出現幾次，不看順序，作為對照。</td></tr>
     </tbody>
   </table>
   </div>
-  <p>配方向量和電路向量接起來後，四種編碼器都經過同一種預測頭（128 維、ReLU、dropout 0.1，再輸出 1 個值），預測 AND 閘數的 z-score；只有預測頭的輸入寬度隨編碼器的輸出維度改變。</p>
+  <p>四種編碼器輸出的向量，都和電路向量接起來，經過同一個預測頭，預測這組操作序列的 z 分數。</p>
 
   <h3>實驗結果</h3>
   <fieldset class="field enc-tabs">
-    <legend>配方編碼器</legend>
+    <legend>操作序列編碼器</legend>
     <div class="seg" id="enc-tabs">
       <label><input type="radio" name="enc" value="tf" checked><span>Transformer</span></label>
       <label><input type="radio" name="enc" value="mlp"><span>MLP</span></label>
@@ -476,12 +476,12 @@
   </fieldset>
   <figure class="sheet wide">
     <div class="sheet-head"><span>各設定的 Spearman：<span id="abl-enc">Transformer</span></span><span class="num">平均 ± 標準差</span></div>
-    <div id="fig-ablation" class="chart" role="img" aria-label="Set1 與 Set2 兩種切分下，所選配方編碼器各設定的 Spearman 點圖與誤差線"></div>
-    <figcaption>點越靠右越好，橫線是標準差。黑色虛線是 base 的位置，青色直線是「僅配方」的位置；點落在青線左邊，代表比完全不看電路還差。四種編碼器的橫軸範圍相同，切換時可以直接比較。</figcaption>
+    <div id="fig-ablation" class="chart" role="img" aria-label="Set1 與 Set2 兩種切分下，所選操作序列編碼器各設定的 Spearman 點圖與誤差線"></div>
+    <figcaption>點越靠右越好，橫線是標準差。黑色虛線是 base 的位置，青色直線是「僅操作序列」的位置；點落在青線左邊，代表比完全不看電路還差。四種編碼器的橫軸範圍相同，切換時可以直接比較。</figcaption>
   </figure>
   <div class="table-wrap">
   <table class="results">
-    <caption>Set1（未見配方）</caption>
+    <caption>Set1（未見操作序列）</caption>
     <thead><tr><th>設定</th><th class="num">test_mse</th><th class="num">Spearman</th><th class="num">gap10</th><th class="num">gap50</th></tr></thead>
     <tbody id="abl-set1"></tbody>
   </table>
@@ -496,58 +496,58 @@
 
   <div class="table-wrap">
   <table class="results">
-    <caption>Set1（未見配方）的雙因子 ANOVA（7 種 GCN 設定 × 4 種編碼器 × 3 個隨機種子）</caption>
-    <thead><tr><th>來源</th><th class="num">SS</th><th class="num">df</th><th class="num">F</th><th class="num">p</th><th class="num">η²</th><th class="num">ω²</th></tr></thead>
+    <caption>Set1（未見操作序列）：差異從哪裡來</caption>
+    <thead><tr><th>來源</th><th class="num">占比</th><th class="num">p</th></tr></thead>
     <tbody>
-      <tr class="strong"><td>配方編碼器</td><td class="num">0.9499</td><td class="num">3</td><td class="num">113.55</td><td class="num">&lt; 0.0001</td><td class="num">0.681</td><td class="num">0.674</td></tr>
-      <tr><td>圖的表示方式</td><td class="num">0.1373</td><td class="num">6</td><td class="num">8.21</td><td class="num">&lt; 0.0001</td><td class="num">0.099</td><td class="num">0.086</td></tr>
-      <tr><td>交互作用</td><td class="num">0.1507</td><td class="num">18</td><td class="num">3.00</td><td class="num">0.0009</td><td class="num">0.108</td><td class="num">0.072</td></tr>
-      <tr><td>殘差</td><td class="num">0.1562</td><td class="num">56</td><td class="num">—</td><td class="num">—</td><td class="num">0.112</td><td class="num">—</td></tr>
+      <tr class="strong"><td>操作序列編碼器</td><td class="num">68.1%</td><td class="num">&lt; 0.0001</td></tr>
+      <tr><td>圖的表示方式</td><td class="num">9.9%</td><td class="num">&lt; 0.0001</td></tr>
+      <tr><td>交互作用</td><td class="num">10.8%</td><td class="num">0.0009</td></tr>
+      <tr><td>殘差</td><td class="num">11.2%</td><td class="num">—</td></tr>
     </tbody>
   </table>
   </div>
   <div class="table-wrap">
   <table class="results">
-    <caption>Set2（未見電路）的雙因子 ANOVA（7 種 GCN 設定 × 4 種編碼器 × 3 個隨機種子）</caption>
-    <thead><tr><th>來源</th><th class="num">SS</th><th class="num">df</th><th class="num">F</th><th class="num">p</th><th class="num">η²</th><th class="num">ω²</th></tr></thead>
+    <caption>Set2（未見電路）：差異從哪裡來</caption>
+    <thead><tr><th>來源</th><th class="num">占比</th><th class="num">p</th></tr></thead>
     <tbody>
-      <tr><td>配方編碼器</td><td class="num">0.0766</td><td class="num">3</td><td class="num">15.72</td><td class="num">&lt; 0.0001</td><td class="num">0.180</td><td class="num">0.168</td></tr>
-      <tr><td>圖的表示方式</td><td class="num">0.0916</td><td class="num">6</td><td class="num">9.40</td><td class="num">&lt; 0.0001</td><td class="num">0.215</td><td class="num">0.192</td></tr>
-      <tr class="strong"><td>交互作用</td><td class="num">0.1662</td><td class="num">18</td><td class="num">5.68</td><td class="num">&lt; 0.0001</td><td class="num">0.391</td><td class="num">0.321</td></tr>
-      <tr><td>殘差</td><td class="num">0.0910</td><td class="num">56</td><td class="num">—</td><td class="num">—</td><td class="num">0.214</td><td class="num">—</td></tr>
+      <tr><td>操作序列編碼器</td><td class="num">18.0%</td><td class="num">&lt; 0.0001</td></tr>
+      <tr><td>圖的表示方式</td><td class="num">21.5%</td><td class="num">&lt; 0.0001</td></tr>
+      <tr class="strong"><td>交互作用</td><td class="num">39.1%</td><td class="num">&lt; 0.0001</td></tr>
+      <tr><td>殘差</td><td class="num">21.4%</td><td class="num">—</td></tr>
     </tbody>
   </table>
   </div>
 
   <h3>小結</h3>
   <ul>
-    <li>在未見配方下，保留反相資訊可以穩定改善預測。</li>
-    <li>在未見配方下，在使用 Transformer、MLP、CNN 時以獨立權重同時聚合正反向鄰居（bidir）有穩定改善，只用 mean 彙整較差；使用 Bag 時則幾乎沒有差異。</li>
-    <li>在未見配方下，加入圖資訊讓 Spearman 從僅配方的 0.24–0.44 提高到 0.49–0.76，四種編碼器都有大幅改善；除了 CNN 是 GCN 較好之外，GCN 與手工特徵的效果相當。</li>
-    <li>在未見配方下，pool=sum 搭配 MLP 或 Bag 都顯著劣於 base，搭配 Transformer 略差於 base。但使用 CNN 時表現不差，其中 test_mse 和 gap10 甚至是七種 GCN 設定中第 2 好的。</li>
+    <li>在未見操作序列下，保留反相資訊可以穩定改善預測。</li>
+    <li>在未見操作序列下，在使用 Transformer、MLP、CNN 時以獨立權重同時聚合正反向鄰居（bidir）有穩定改善，只用 mean 彙整較差；使用 Bag 時則幾乎沒有差異。</li>
+    <li>在未見操作序列下，加入圖資訊讓 Spearman 從僅操作序列的 0.24–0.44 提高到 0.49–0.76，四種編碼器都有大幅改善；除了 CNN 是 GCN 較好之外，GCN 與手工特徵的效果相當。</li>
+    <li>在未見操作序列下，pool=sum 搭配 MLP 或 Bag 都顯著劣於 base，搭配 Transformer 略差於 base。但使用 CNN 時表現不差，其中 test_mse 和 gap10 甚至是七種 GCN 設定中第 2 好的。</li>
     <li>在未見電路下，移除反相資訊在多數編碼器下平均變差，但在 9 個測試電路上的效果不一致，統計上不顯著。</li>
-    <li>在未見電路下，四種編碼器都沒有任何一個加入圖資訊的設定穩定贏過僅配方：僅配方的 Spearman 在 0.48–0.50 之間，GCN base 只有 0.37–0.44，手工特徵只有 0.34–0.44。也就是說，模型從訓練電路學到的圖資訊，搬到沒見過的電路上就幫不上忙。</li>
+    <li>在未見電路下，四種編碼器都沒有任何一個加入圖資訊的設定穩定贏過僅操作序列：僅操作序列的 Spearman 在 0.48–0.50 之間，GCN base 只有 0.37–0.44，手工特徵只有 0.34–0.44。也就是說，模型從訓練電路學到的圖資訊，搬到沒見過的電路上就幫不上忙。</li>
     <li>在未見電路下，pool=sum 搭配 MLP 或 Bag 的排名在七種 GCN 設定中為 4–5 名。Transformer 和 CNN 除了 gap50 排名較高，其他指標排名落後，且 gap50 在 Transformer 和 CNN 不穩定，不具參考性。</li>
-    <li>在未見配方下，配方編碼器的影響遠大於表示方式；在未見電路下則是由編碼器與表示的交互作用主導，也就是說，哪種表示比較好會隨著編碼器改變，沒有一致的排序。</li>
+    <li>在未見操作序列下，操作序列編碼器的影響遠大於表示方式；在未見電路下則是由編碼器與表示的交互作用主導，也就是說，哪種表示比較好會隨著編碼器改變，沒有一致的排序。</li>
   </ul>
 </section>
 
 <section id="conclusion">
   <h2>結論</h2>
-  <p>回到最初的問題：電路的圖結構，能幫我們挑合成配方嗎？以 AND 閘數來說，答案是幫得上一點點，但不足以改變推薦。</p>
+  <p>回到最初的問題：電路的圖結構，能幫我們挑操作序列嗎？以 AND 閘數來說，答案是幫得上一點點，但不足以改變推薦。</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>假設</th><th>結果</th></tr></thead>
     <tbody>
-      <tr><td>H1：圖結構越像的電路，偏好的配方也越像</td><td>成立，但關係很弱（r = 0.10，p = 0.028）；只看前 10% 的配方時較明顯（r = 0.17）。</td></tr>
+      <tr><td>H1：圖結構越像的電路，偏好的操作序列也越像</td><td>成立，但關係很弱（r = 0.10，p = 0.028）；只看前 10% 的操作序列時較明顯（r = 0.17）。</td></tr>
       <tr><td>H2：參考相似電路推薦，能贏過大眾最佳</td><td>不成立。新電路上 3 勝 3 敗 8 平手，差距小於實用門檻；即使用理想鄰居，也只進步 0.075 個百分點。</td></tr>
       <tr><td>H3：WL 抓到的不只是電路大小</td><td>成立。扣掉大小的影響後，相關從 0.100 變成 0.096，幾乎沒變。</td></tr>
       <tr><td>H4：圖結構能解釋個別操作的效果</td><td>沒有找到支持的證據。三個事先寫好的猜測都不成立，探索時發現的關係在新電路上也不成立。</td></tr>
-      <tr><td>第二部分：圖的哪些資訊有助於預測</td><td>在沒見過的配方上，加入圖資訊讓 Spearman 從只看配方的 0.24–0.44 提高到 0.49–0.76，四種配方編碼器都一樣；但在沒見過的電路上，沒有任何加入圖資訊的設定穩定贏過只看配方（0.48–0.50）。GCN 的各種設定之間，只有移除反相資訊在沒見過的配方上一致變差；其他設定的效果取決於配方編碼器，在沒見過的電路上則都不顯著。</td></tr>
+      <tr><td>第二部分：圖的哪些資訊有助於預測</td><td>在沒見過的操作序列上，加入圖資訊讓 Spearman 從只看操作序列的 0.24–0.44 提高到 0.49–0.76，四種操作序列編碼器都一樣；但在沒見過的電路上，沒有任何加入圖資訊的設定穩定贏過只看操作序列（0.48–0.50）。GCN 的各種設定之間，只有移除反相資訊在沒見過的操作序列上一致變差；其他設定的效果取決於操作序列編碼器，在沒見過的電路上則都不顯著。</td></tr>
     </tbody>
   </table>
   </div>
-  <p>對大部分電路而言，好的配方大致就是固定那幾組，所以直接推薦大眾最佳就已經很接近最好，難以超越。圖結構裡確實藏著一點和偏好有關的資訊，而且不是單純的大小，但這點資訊太弱，加上電路數量少，不足以讓推薦變得更好。第二部分的結果也指向同一件事：對見過的電路，圖資訊能幫模型分辨不同電路；換成沒見過的電路，圖資訊就幫不上忙了。</p>
+  <p>對大部分電路而言，好的操作序列大致就是固定那幾組，所以直接推薦大眾最佳就已經很接近最好，難以超越。圖結構裡確實藏著一點和偏好有關的資訊，而且不是單純的大小，但這點資訊太弱，加上電路數量少，不足以讓推薦變得更好。第二部分的結果也指向同一件事：對見過的電路，圖資訊能幫模型分辨不同電路；換成沒見過的電路，圖資訊就幫不上忙了。</p>
 </section>
 
 <section id="limits">
@@ -555,11 +555,11 @@
   <ul>
     <li><b>電路數量少。</b>課程電路只有 27 個、新電路 14 個，只能看出很強的關係。正式測試的信賴區間很寬（−0.08 到 0.14 個百分點），較弱的效果即使存在也無法確認。</li>
     <li><b>新電路彼此不完全獨立。</b>新電路中有幾個同系列的電路（Rocket、or1200、picorv32 各有三、四種版本），它們的結果會互相牽動。</li>
-    <li><b>只看 AND 閘數。</b>第一部分只用 AND 閘數判斷配方好壞，沒有考慮延遲（delay）或深度；換成其他指標，結論可能不同。</li>
-    <li><b>只在 1500 組配方中比較。</b>每組配方有 20 步、每步 7 種選擇，所有可能的配方遠多於 1500 組，「最好的配方」只是這 1500 組裡最好的。</li>
-    <li><b>沒找到不等於不存在。</b>H4 的特徵是整個電路的平均值，但操作是一小塊一小塊作用的，局部差異可能被平均抹平；固定 20 步的配方中，操作之間也會互相影響。更細的、看局部結構的分析，留待未來在更多電路上進行。</li>
-    <li><b>gap 在兩個資料集不能互相比較。</b>set1 每個電路的候選池是 500 個配方，set2 是 1500 個，候選越多，最佳值越極端，gap 的意義也不同。同一個資料集內比較不同設定才有意義。</li>
-    <li><b>gap 只在測試集的候選裡找最佳。</b>真正最好的配方可能不在測試集中，所以 gap 衡量的是離測試集裡的最佳有多遠，而不是離所有配方中的最佳有多遠。</li>
+    <li><b>只看 AND 閘數。</b>第一部分只用 AND 閘數判斷操作序列好壞，沒有考慮延遲（delay）或深度；換成其他指標，結論可能不同。</li>
+    <li><b>只在 1500 組操作序列中比較。</b>每組操作序列有 20 步、每步 7 種選擇，所有可能的操作序列遠多於 1500 組，「最好的操作序列」只是這 1500 組裡最好的。</li>
+    <li><b>沒找到不等於不存在。</b>H4 的特徵是整個電路的平均值，但操作是一小塊一小塊作用的，局部差異可能被平均抹平；固定 20 步的操作序列中，操作之間也會互相影響。更細的、看局部結構的分析，留待未來在更多電路上進行。</li>
+    <li><b>gap 在兩個資料集不能互相比較。</b>set1 每個電路的候選池是 500 個操作序列，set2 是 1500 個，候選越多，最佳值越極端，gap 的意義也不同。同一個資料集內比較不同設定才有意義。</li>
+    <li><b>gap 只在測試集的候選裡找最佳。</b>真正最好的操作序列可能不在測試集中，所以 gap 衡量的是離測試集裡的最佳有多遠，而不是離所有操作序列中的最佳有多遠。</li>
     <li><b>std 只反映訓練的隨機性。</b>資料切分是固定的，所以不包含「換一批電路」的變異。3 個 seed 也偏少，std 本身不穩。</li>
   </ul>
 </section>
@@ -586,9 +586,9 @@ node site/check.mjs                                # 確認網頁的計算和實
   <p>查資料與圖處理，看到最後輸出 <span class="code">ALL PASSED</span>，就表示資料格式與圖前處理沒問題：</p>
   <pre><code>uv run python -m test_gcn_logic --root openabc_data</code></pre>
   <p>GBM 實驗，會同時產生 <span class="code">graph_features.csv</span>，NN 基準也會讀它：</p>
-  <pre><code>uv run python -m openabc_experiments --root openabc_data                       # 僅配方、配方加電路 id、配方加圖特徵、分組消融
+  <pre><code>uv run python -m openabc_experiments --root openabc_data                       # 僅操作序列、操作序列加電路 id、操作序列加圖特徵、分組消融
 uv run python -m openabc_experiments --root openabc_data --save_pred pred_gbm  # 另外存預測，供各電路分析</code></pre>
-  <p>NN 實驗比較四種配方編碼器在 9 種設定下的表現，程式在 <span class="code">exp3_encoder/</span>，訓練流程、早停和評估指標都沿用 <span class="code">gcn_ablation</span>。先用 1 個 seed、3 個 epoch 小測，確認流程跑得通：</p>
+  <p>NN 實驗比較四種操作序列編碼器在 9 種設定下的表現，程式在 <span class="code">exp3_encoder/</span>，訓練流程、早停和評估指標都沿用 <span class="code">gcn_ablation</span>。先用 1 個 seed、3 個 epoch 小測，確認流程跑得通：</p>
   <pre><code>uv run python exp3_encoder/run_B.py --encs mlp --sets set2 --seeds 0 --epochs 3 --configs base --out results/exp3_encoder/smoke</code></pre>
   <p>正式執行依下列順序。第一行是 4 種編碼器 × 9 種設定 × 2 種切分 × 3 個隨機種子，共 216 次訓練，每種編碼器的結果寫入輸出目錄下的 <span class="code">tf.csv</span>、<span class="code">mlp.csv</span> 等檔案，測試預測存在 <span class="code">pred/</span>；中斷後重新執行同一個指令，會跳過已經完成的訓練。<span class="code">--encs</span> 也可以拆成幾個指令同時執行：</p>
   <pre><code>uv run python exp3_encoder/run_B.py --encs tf mlp cnn bag --patience 25 --out results/exp3_encoder/planB_patience25      # 訓練
@@ -600,7 +600,7 @@ uv run python exp3_encoder/export_site.py                                       
   <table>
     <thead><tr><th>參數</th><th>預設</th><th>說明</th></tr></thead>
     <tbody>
-    <tr><td><span class="code">--encs</span></td><td>（必填）</td><td>配方編碼器，可指定多個：tf、mlp、cnn、bag</td></tr>
+    <tr><td><span class="code">--encs</span></td><td>（必填）</td><td>操作序列編碼器，可指定多個：tf、mlp、cnn、bag</td></tr>
     <tr><td><span class="code">--sets</span></td><td>set2 set1</td><td>可只跑一個，例如 <span class="code">--sets set2</span></td></tr>
     <tr><td><span class="code">--seeds</span></td><td>0 1 2</td><td>要跑的隨機種子編號（不是個數）</td></tr>
     <tr><td><span class="code">--configs</span></td><td>全部 9 種</td><td>依代號指定設定：ref_none、ref_hand、base、noinv、undir、bidir、max、mean、sum</td></tr>

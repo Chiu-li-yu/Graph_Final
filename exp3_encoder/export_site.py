@@ -26,11 +26,11 @@ CONFIGS = {
     "pool=max": "pool=max",
     "pool=mean": "pool=mean",
     "pool=sum": "pool=sum",
-    "REF recipe only (no graph)": "僅配方",
-    "REF recipe + handcrafted feats": "配方加手工圖特徵",
+    "REF recipe only (no graph)": "僅操作序列",
+    "REF recipe + handcrafted feats": "操作序列加手工圖特徵",
 }
 ENCODERS = [("tf", "Transformer"), ("mlp", "MLP"), ("cnn", "CNN"), ("bag", "Bag")]
-SETS = [("set1", "Set1（未見配方）"), ("set2", "Set2（未見電路）")]
+SETS = [("set1", "Set1（未見操作序列）"), ("set2", "Set2（未見電路）")]
 METRICS = ["test_mse", "spearman", "gap10", "gap50"]
 N_SEEDS = 3
 

@@ -12,7 +12,7 @@ const fmt = (n) => n.toLocaleString('en-US');
 const pct = (r, d = 3) => `${(100 * r).toFixed(d)}%`;
 const $ = (id) => document.getElementById(id);
 
-// 1500 組配方的分布，加上幾條標記線；marks: [{value, cls}]
+// 1500 組操作序列的分布，加上幾條標記線；marks: [{value, cls}]
 function recipeStrip(box, q, marks, { width = 560, height = 210, bins = 48 } = {}) {
   const pad = { l: 8, r: 8, t: 10, b: 26 };
   const lo = Math.min(...q), hi = Math.max(...q), span = hi - lo || 1;
@@ -71,7 +71,7 @@ function heatmap(box, M, order, names) {
 const [data, res, encRes] = await Promise.all(['data/demo.json', 'data/results.json', 'data/encoders.json'].map((f) => fetch(f).then((r) => r.json())));
 const Z = zscores(data.Q);
 
-// hero：iir 的 1500 種配方，只畫分布
+// hero：iir 的 1500 種操作序列，只畫分布
 recipeStrip($('hero-chart'), data.Q[data.names.indexOf('iir')], []);
 
 // 圖 1：R²
@@ -138,10 +138,10 @@ heatmap($('fig-heat-res'), res.res27, res.order27, res.course);
   ], { label: (v) => `${v.toFixed(3)}%`, rowH: 34, nameW: 200 });
 }
 
-// 圖 7：四種配方編碼器的結構示意（同一個配方由左往右；青色是編碼器看待順序的方式）
+// 圖 7：四種操作序列編碼器的結構示意（同一個操作序列由左往右；青色是編碼器看待順序的方式）
 {
   const W = 760, top = 20, rowH = 80, H = top + 4 * rowH;
-  const recipe = [0, 3, 1, 5, 2, 6, 4, 1, 0, 3, 2, 5, 6, 1, 4, 0, 2, 3, 5, 1];   // 示意用的配方，數字是 7 種操作
+  const recipe = [0, 3, 1, 5, 2, 6, 4, 1, 0, 3, 2, 5, 6, 1, 4, 0, 2, 3, 5, 1];   // 示意用的操作序列，數字是 7 種操作
   const cw = 6, cg = 1, sx = 112, sw = recipe.length * (cw + cg) - cg;
   const cellX = (j) => sx + j * (cw + cg);
   const A = [278, 120], B = [424, 120], C = [570, 112], outX = 712;
@@ -163,7 +163,7 @@ heatmap($('fig-heat-res'), res.res27, res.order27, res.course);
     arrow(sx + sw + 4, A[0] - 4, cy);
   };
 
-  text('d-note', sx + sw / 2, 14, '配方（20 步）');
+  text('d-note', sx + sw / 2, 14, '操作序列（20 步）');
   text('d-note', outX, 14, '輸出維度', 'start');
   const rows = [
     ['Transformer', (cy) => {
@@ -223,10 +223,10 @@ heatmap($('fig-heat-res'), res.res27, res.order27, res.course);
   $('fig-encoders').replaceChildren(svg);
 }
 
-// 圖 8 與結果表：第二部分各設定的 Spearman，可切換配方編碼器（數字來自 exp3_encoder/export_site.py）
+// 圖 8 與結果表：第二部分各設定的 Spearman，可切換操作序列編碼器（數字來自 exp3_encoder/export_site.py）
 {
   const { configs: cfg, sets, encoders, metrics, results } = encRes;
-  const strong = new Set(['base', '僅配方', '配方加手工圖特徵']);
+  const strong = new Set(['base', '僅操作序列', '操作序列加手工圖特徵']);
   const ms = ([m, s]) => `${m.toFixed(3)} ± ${s.toFixed(3)}`;
   const W = 760, rowH = 26, nameW = 160, colW = (W - nameW) / 2, top = 30, H = top + cfg.length * rowH + 30, lo = 0, hi = 0.8;
 
@@ -242,12 +242,12 @@ heatmap($('fig-heat-res'), res.res27, res.order27, res.course);
         svg.append(el('text', { x: x(v), y: H - 8, 'text-anchor': 'middle' }, v.toFixed(1)));
       }
       svg.append(el('line', { class: 'ref', x1: x(vals[0][0]), x2: x(vals[0][0]), y1: top - 4, y2: H - 24 }));
-      const rec = vals[cfg.indexOf('僅配方')][0];
+      const rec = vals[cfg.indexOf('僅操作序列')][0];
       svg.append(el('line', { class: 'ref-recipe', x1: x(rec), x2: x(rec), y1: top - 4, y2: H - 24 }));
       vals.forEach(([m, s], i) => {
         const cy = top + i * rowH + rowH / 2;
         svg.append(el('line', { class: 'err', x1: x(Math.max(lo, m - s)), x2: x(Math.min(hi, m + s)), y1: cy, y2: cy }));
-        svg.append(el('circle', { class: i === 0 ? 'pt-base' : cfg[i] === '僅配方' ? 'pt-size' : cfg[i] === '配方加手工圖特徵' ? 'pt-global' : 'pt-ab', cx: x(m), cy, r: 4.5 }));
+        svg.append(el('circle', { class: i === 0 ? 'pt-base' : cfg[i] === '僅操作序列' ? 'pt-size' : cfg[i] === '操作序列加手工圖特徵' ? 'pt-global' : 'pt-ab', cx: x(m), cy, r: 4.5 }));
       });
       $(`abl-${setKey}`).innerHTML = results[key][setKey].map((r, i) =>
         `<tr${strong.has(cfg[i]) ? ' class="strong"' : ''}><td>${cfg[i]}</td>${metrics.map((m) => `<td class="num">${ms(r[m])}</td>`).join('')}</tr>`).join('');
@@ -285,7 +285,7 @@ heatmap($('fig-heat-res'), res.res27, res.order27, res.course);
     const picks = recommend(Z, pool, nn, alpha, data.m), gpicks = recommend(Z, pool, nn, 0, data.m);
     const best = (p) => Math.min(...p.map((s) => q[s]));
     const r = regret(q, picks), rg = regret(q, gpicks), isWL = kind === 'wl';
-    $('sim-title').textContent = `${data.names[t]} 的 1500 組配方`;
+    $('sim-title').textContent = `${data.names[t]} 的 1500 組操作序列`;
     recipeStrip($('sim-chart'), q, [
       { value: best(gpicks), cls: 'mark-global' }, { value: Math.min(...q), cls: 'mark-best' },
       { value: best(picks), cls: isWL ? 'mark-wl' : 'mark-other' }]);
